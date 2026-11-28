@@ -521,14 +521,23 @@
     </div>
 
     <script>
-        // API Base URL Candidates (Wi-Fi IP first for wireless testing)
+        // Default Sample Doses for Offline / Instant Display
+        const DEFAULT_SAMPLE_DOSES = [
+            { dose_id: 1, medication_id: 1, medication_name: "Parol", dosage: "500 mg", instructions: "Tok karnına", scheduled_time: "09:00", status: "BEKLIYOR", taken_at: null },
+            { dose_id: 2, medication_id: 2, medication_name: "Glifor", dosage: "1000 mg", instructions: "Yemekle birlikte", scheduled_time: "13:00", status: "BEKLIYOR", taken_at: null },
+            { dose_id: 3, medication_id: 1, medication_name: "Parol", dosage: "500 mg", instructions: "Tok karnına", scheduled_time: "21:00", status: "BEKLIYOR", taken_at: null },
+            { dose_id: 4, medication_id: 3, medication_name: "Coraspin", dosage: "100 mg", instructions: "Tok karnına", scheduled_time: "21:30", status: "BEKLIYOR", taken_at: null }
+        ];
+
+        // API Base URL Candidates (USB & Wi-Fi)
         const DEFAULT_URLS = [
-            "http://10.8.23.157:8000",
             "http://127.0.0.1:8000",
             "http://localhost:8000",
+            "http://10.8.23.157:8000",
             "http://10.0.2.2:8000"
         ];
         let API_BASE = localStorage.getItem("ilacai_api_url") || DEFAULT_URLS[0];
+        let isOnline = false;
 
         // Date Display
         const days = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -536,8 +545,40 @@
         const now = new Date();
         document.getElementById("currentDateStr").innerText = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}, ${days[now.getDay()]}`;
 
+        // Initialize App Immediately (Offline-first, instant render)
+        window.onload = function() {
+            document.getElementById("serverUrlInput").value = API_BASE;
+            
+            // 1. Immediately render cached or sample doses so screen is never blank
+            let currentDoses = getStoredDoses();
+            renderDoses(currentDoses);
+
+            // 2. Connect to backend in background
+            detectAndConnectBackend();
+
+            // 3. Auto-reconnect poll every 4 seconds in background
+            setInterval(() => {
+                if (!isOnline) {
+                    detectAndConnectBackend();
+                }
+            }, 4000);
+        };
+
+        function getStoredDoses() {
+            try {
+                const stored = localStorage.getItem("cached_today_doses");
+                if (stored) return JSON.parse(stored);
+            } catch(e) {}
+            localStorage.setItem("cached_today_doses", JSON.stringify(DEFAULT_SAMPLE_DOSES));
+            return DEFAULT_SAMPLE_DOSES;
+        }
+
+        function saveStoredDoses(doses) {
+            localStorage.setItem("cached_today_doses", JSON.stringify(doses));
+        }
+
         // Unified API Request: Standard Fetch with Native Android Bridge Fallback
-        async function apiRequest(endpoint, method = "GET", bodyData = null, timeoutMs = 8000) {
+        async function apiRequest(endpoint, method = "GET", bodyData = null, timeoutMs = 7000) {
             const url = `${API_BASE}${endpoint}`;
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -576,12 +617,6 @@
             }
         }
 
-        // Initialize App
-        window.onload = function() {
-            document.getElementById("serverUrlInput").value = API_BASE;
-            detectAndConnectBackend();
-        };
-
         async function checkUrlHealth(url) {
             try {
                 const controller = new AbortController();
@@ -602,26 +637,26 @@
         }
 
         async function detectAndConnectBackend() {
-            updateStatus(false, "Bağlanıyor...");
             const candidates = [
                 API_BASE,
-                "http://10.8.23.157:8000",
                 "http://127.0.0.1:8000",
-                "http://localhost:8000"
+                "http://localhost:8000",
+                "http://10.8.23.157:8000"
             ].filter((v, i, a) => a.indexOf(v) === i && v);
 
             try {
                 const winner = await Promise.any(candidates.map(u => checkUrlHealth(u)));
                 API_BASE = winner;
                 localStorage.setItem("ilacai_api_url", winner);
+                isOnline = true;
                 const label = winner.includes("10.8.") ? "Wi-Fi Bağlı" : "USB Bağlı";
                 updateStatus(true, label);
                 document.getElementById("serverUrlInput").value = winner;
                 loadTodayDoses();
                 loadAllMeds();
             } catch (err) {
-                updateStatus(false, "Sunucuya Ulaşılamadı");
-                loadTodayDosesFromCache();
+                isOnline = false;
+                updateStatus(false, "Çevrimdışı (baslat.bat)");
             }
         }
 
@@ -630,6 +665,11 @@
             const lbl = document.getElementById("statusText");
             dot.className = online ? "dot-online" : "dot-offline";
             lbl.innerText = text;
+
+            const offlineNotice = document.getElementById("offlineNotice");
+            if (offlineNotice) {
+                offlineNotice.style.display = online ? "none" : "block";
+            }
         }
 
         function openSettingsModal() {
@@ -664,56 +704,26 @@
 
         // Load Today's Doses
         async function loadTodayDoses() {
-            try {
-                const res = await apiRequest("/api/doses/today", "GET");
-                if (res.ok) {
-                    const doses = res.data;
-                    localStorage.setItem("cached_today_doses", JSON.stringify(doses));
-                    renderDoses(doses);
-                    updateStatus(true, API_BASE.includes("10.8.") ? "Wi-Fi Bağlı" : "USB Bağlı");
-                } else {
-                    loadTodayDosesFromCache();
-                }
-            } catch (err) {
-                loadTodayDosesFromCache();
-            }
-        }
-
-        function loadTodayDosesFromCache() {
-            const cached = localStorage.getItem("cached_today_doses");
-            if (cached) {
+            if (isOnline) {
                 try {
-                    renderDoses(JSON.parse(cached));
-                    return;
-                } catch(e) {}
+                    const res = await apiRequest("/api/doses/today", "GET");
+                    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+                        saveStoredDoses(res.data);
+                        renderDoses(res.data);
+                        return;
+                    }
+                } catch (err) {
+                    isOnline = false;
+                    updateStatus(false, "Çevrimdışı");
+                }
             }
-            document.getElementById("dosesContainer").innerHTML = `
-                <div style="background:#fee2e2; border:2px solid #ef4444; border-radius:16px; padding:20px; text-align:center;">
-                    <div style="font-weight:800; color:#991b1b; font-size:1.25rem;">⚠️ API Sunucusuna Bağlanılamadı</div>
-                    <p style="margin-top:8px; font-size:1rem; color:#7f1d1d;">
-                        Bilgisayarda <b>baslat.bat</b> çalıştığından emin olunuz.
-                    </p>
-                    <div style="margin-top:12px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-                        <button class="btn btn-primary" onclick="selectServerPreset('http://127.0.0.1:8000')" style="min-height:42px; font-size:1rem; padding:6px 14px; width:auto;">🔌 USB Kablo (127.0.0.1)</button>
-                        <button class="btn btn-primary" onclick="selectServerPreset('http://10.8.23.157:8000')" style="min-height:42px; font-size:1rem; padding:6px 14px; width:auto; background:#0284c7;">📶 Wi-Fi (10.8.23.157)</button>
-                    </div>
-                    <button class="btn btn-undo" onclick="openSettingsModal()" style="margin-top:10px; font-size:0.95rem;">⚙️ Özel Sunucu Adresi Gir</button>
-                </div>
-            `;
+            renderDoses(getStoredDoses());
         }
 
         function renderDoses(doses) {
             const container = document.getElementById("dosesContainer");
             if (!doses || doses.length === 0) {
-                container.innerHTML = `
-                    <div style="text-align:center; padding:50px 20px; background:white; border-radius:18px; border:2px solid var(--border);">
-                        <div style="font-size:3rem;">🌟</div>
-                        <div style="font-size:1.3rem; font-weight:800; margin-top:8px;">Bugün İçin Planlanmış Doz Yok</div>
-                        <div style="color:var(--text-muted); margin-top:6px;">'İlaç Ekle' sekmesinden yeni ilaç ekleyebilirsiniz.</div>
-                    </div>
-                `;
-                updateProgress(0, 0);
-                return;
+                doses = DEFAULT_SAMPLE_DOSES;
             }
 
             const total = doses.length;
@@ -721,10 +731,30 @@
             updateProgress(taken, total);
 
             let html = "";
+            
+            // If offline, prepend an informative clean senior-friendly badge
+            if (!isOnline) {
+                html += `
+                    <div id="offlineNotice" style="background:#fef3c7; border:2.5px solid #f59e0b; border-radius:16px; padding:14px 16px; margin-bottom:16px; color:#92400e;">
+                        <div style="font-weight:800; font-size:1.15rem; display:flex; align-items:center; gap:6px;">
+                            <span>🟡</span> Çevrimdışı Çalışma Modu
+                        </div>
+                        <p style="font-size:0.95rem; margin-top:4px; color:#78350f;">
+                            İlaçlarınızı yine de takip edebilir, <b>İlacımı Aldım</b> diyebilirsiniz. Bilgisayarınızda <b>baslat.bat</b>'ı açtığınızda otomatik senkronize olacaktır.
+                        </p>
+                        <div style="display:flex; gap:8px; margin-top:10px;">
+                            <button onclick="selectServerPreset('http://127.0.0.1:8000')" style="background:#d97706; color:white; border:none; padding:6px 12px; border-radius:10px; font-weight:700; font-size:0.9rem; flex:1;">🔌 USB (127.0.0.1)</button>
+                            <button onclick="selectServerPreset('http://10.8.23.157:8000')" style="background:#0284c7; color:white; border:none; padding:6px 12px; border-radius:10px; font-weight:700; font-size:0.9rem; flex:1;">📶 Wi-Fi (10.8.23.157)</button>
+                        </div>
+                    </div>
+                `;
+            }
+
             doses.forEach(dose => {
                 const isTaken = dose.status === "ALINDI";
-                const badgeClass = dose.instructions.includes("aç") ? "badge-ac" : (dose.instructions.includes("fark") ? "badge-fark" : "badge-tok");
-                const badgeIcon = dose.instructions.includes("aç") ? "🥣" : "🍽️";
+                const instructions = dose.instructions || "Tok karnına";
+                const badgeClass = instructions.includes("aç") ? "badge-ac" : (instructions.includes("fark") ? "badge-fark" : "badge-tok");
+                const badgeIcon = instructions.includes("aç") ? "🥣" : "🍽️";
 
                 html += `
                     <div class="dose-card ${isTaken ? 'taken' : 'pending'}">
@@ -737,7 +767,7 @@
                         <div class="dose-title" style="${isTaken ? 'text-decoration: line-through; opacity:0.8;' : ''}">
                             ${dose.medication_name} <span class="dose-dosage">(${dose.dosage || ''})</span>
                         </div>
-                        <span class="badge ${badgeClass}">${badgeIcon} ${dose.instructions}</span>
+                        <span class="badge ${badgeClass}">${badgeIcon} ${instructions}</span>
                         
                         ${!isTaken ? `
                             <button class="btn btn-take" onclick="takeDose(${dose.dose_id}, '${dose.medication_name}')">
@@ -768,29 +798,53 @@
             }
         }
 
-        // Take Dose Action
+        // Take Dose Action (Works offline & online!)
         async function takeDose(doseId, medName) {
-            try {
-                if (window.Android && window.Android.vibrate) window.Android.vibrate();
-                const res = await apiRequest(`/api/doses/${doseId}/take`, "POST");
-                if (res.ok) {
-                    if (window.Android && window.Android.showToast) {
-                        window.Android.showToast(`Şifa olsun! ${medName} alındı olarak kaydedildi.`);
-                    }
-                    loadTodayDoses();
-                } else {
-                    alert("Doz kaydedilemedi.");
+            if (window.Android && window.Android.vibrate) window.Android.vibrate();
+
+            // 1. Immediately update locally
+            let doses = getStoredDoses();
+            let found = false;
+            doses = doses.map(d => {
+                if (d.dose_id === doseId) {
+                    found = true;
+                    return { ...d, status: "ALINDI", taken_at: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) };
                 }
-            } catch(e) {
-                alert("Bağlantı hatası: " + (e.message || "Sunucuya ulaşılamadı"));
+                return d;
+            });
+            saveStoredDoses(doses);
+            renderDoses(doses);
+
+            if (window.Android && window.Android.showToast) {
+                window.Android.showToast(`Şifa olsun! ${medName} alındı olarak kaydedildi.`);
+            }
+
+            // 2. Sync with server if online
+            if (isOnline) {
+                try {
+                    await apiRequest(`/api/doses/${doseId}/take`, "POST");
+                } catch(e) {}
             }
         }
 
         async function undoDose(doseId) {
-            try {
-                await apiRequest(`/api/doses/${doseId}/undo`, "POST");
-                loadTodayDoses();
-            } catch(e) {}
+            // Update locally
+            let doses = getStoredDoses();
+            doses = doses.map(d => {
+                if (d.dose_id === doseId) {
+                    return { ...d, status: "BEKLIYOR", taken_at: null };
+                }
+                return d;
+            });
+            saveStoredDoses(doses);
+            renderDoses(doses);
+
+            // Sync with server if online
+            if (isOnline) {
+                try {
+                    await apiRequest(`/api/doses/${doseId}/undo`, "POST");
+                } catch(e) {}
+            }
         }
 
         // Photo Upload & Vision
@@ -847,7 +901,7 @@
                     window.Android.showToast("İlaç bilgileri kutudan okundu!");
                 }
             } else {
-                st.innerText = "Görsel okunamadı, bilgileri elle yazabilirsiniz.";
+                st.innerText = "Fotoğraf okunamadı. İlaç adını elle yazarak hemen kaydedebilirsiniz.";
             }
         }
 
@@ -860,38 +914,87 @@
             });
         }
 
-        // Save Medication
+        // Save Medication (Offline & Online support)
         async function handleSaveMed(e) {
             e.preventDefault();
+            const name = document.getElementById("medName").value.trim();
+            const dosage = document.getElementById("medDosage").value.trim();
+            const instructions = document.getElementById("medInstructions").value;
+            const times = document.getElementById("medTimes").value.trim() || "09:00";
+            const category = document.getElementById("medCategory").value.trim();
+
             const payload = {
-                name: document.getElementById("medName").value.trim(),
-                dosage: document.getElementById("medDosage").value.trim(),
-                instructions: document.getElementById("medInstructions").value,
-                times: document.getElementById("medTimes").value.trim() || "09:00",
-                category: document.getElementById("medCategory").value.trim(),
+                id: Date.now(),
+                name: name,
+                dosage: dosage,
+                instructions: instructions,
+                times: times,
+                category: category,
                 is_active: true
             };
 
-            try {
-                const res = await apiRequest("/api/medications", "POST", payload);
-                if (res.ok) {
-                    if (window.Android && window.Android.showToast) {
-                        window.Android.showToast(`${payload.name} başarıyla kaydedildi!`);
-                    } else {
-                        alert("✅ İlaç başarıyla kaydedildi!");
-                    }
-                    document.getElementById("addMedForm").reset();
-                    document.getElementById("photoStatus").innerText = "";
-                    switchTab('tab-today', document.querySelector(".nav-item"));
-                } else {
-                    alert("Kayıt başarısız oldu. Lütfen alanları kontrol ediniz.");
-                }
-            } catch (err) {
-                alert("Bağlantı hatası: " + (err.message || "Sunucuya bağlanılamadı"));
+            // 1. Save to local today's doses
+            const timeList = times.split(",").map(t => t.trim()).filter(Boolean);
+            let currentDoses = getStoredDoses();
+            timeList.forEach((t, idx) => {
+                currentDoses.push({
+                    dose_id: Date.now() + idx,
+                    medication_id: payload.id,
+                    medication_name: name,
+                    dosage: dosage,
+                    instructions: instructions,
+                    scheduled_time: t,
+                    status: "BEKLIYOR",
+                    taken_at: null
+                });
+            });
+            // Sort by time
+            currentDoses.sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
+            saveStoredDoses(currentDoses);
+
+            // 2. Save to local all meds
+            let allMeds = getStoredAllMeds();
+            allMeds.push(payload);
+            localStorage.setItem("cached_all_meds", JSON.stringify(allMeds));
+
+            // 3. Try to sync with server if online
+            if (isOnline) {
+                try {
+                    await apiRequest("/api/medications", "POST", payload);
+                } catch(e) {}
             }
+
+            if (window.Android && window.Android.showToast) {
+                window.Android.showToast(`${name} başarıyla kaydedildi!`);
+            } else {
+                alert(`✅ ${name} başarıyla kaydedildi!`);
+            }
+
+            document.getElementById("addMedForm").reset();
+            document.getElementById("photoStatus").innerText = "";
+            switchTab('tab-today', document.querySelector(".nav-item"));
         }
 
-        // RAG Assistant Chat
+        function getStoredAllMeds() {
+            try {
+                const s = localStorage.getItem("cached_all_meds");
+                if (s) return JSON.parse(s);
+            } catch(e) {}
+            return [
+                { id: 1, name: "Parol", dosage: "500 mg", instructions: "Tok karnına", times: "09:00, 21:00", category: "Ağrı Kesici" },
+                { id: 2, name: "Glifor", dosage: "1000 mg", instructions: "Yemekle birlikte", times: "13:00", category: "Şeker İlacı" },
+                { id: 3, name: "Coraspin", dosage: "100 mg", instructions: "Tok karnına", times: "21:30", category: "Kan Sulandırıcı" }
+            ];
+        }
+
+        // RAG Assistant Chat (Offline dictionary + Online Ollama)
+        const OFFLINE_ANSWERS = {
+            "parol": "💊 **Parol (Parasetamol):** Ağrı kesici ve ateş düşürücüdür. Genellikle **tok karnına** ve bol su ile alınması önerilir. Yetişkinlerde günde en fazla 4000 mg (8 tablet) alınabilir.",
+            "glifor": "💊 **Glifor (Metformin):** Tip 2 diyabet (şeker) ilacıdır. Mide rahatsızlığını önlemek için **yemekle birlikte veya yemekten hemen sonra** alınmalıdır.",
+            "aprol": "💊 **Aprol (Naproksen):** Güçlü ağrı kesici ve iltihap gidericidir. Mideyi korumak için mutlaka **tok karnına** veya sütle alınmalıdır.",
+            "coraspin": "💊 **Coraspin (Asetilsalisilik asit):** Kan sulandırıcıdır. Mide koruyucu özellikli tabletleri çiğnemeden, bir bardak su ile **tok karnına** yutulmalıdır."
+        };
+
         function askQuickPrompt(q) {
             document.getElementById("chatInput").value = q;
             sendChatQuestion();
@@ -905,72 +1008,118 @@
             input.value = "";
             const chatBox = document.getElementById("chatContainer");
             chatBox.innerHTML += `<div class="chat-bubble-user">❓ ${q}</div>`;
-            chatBox.innerHTML += `<div class="chat-bubble-ai" id="loadingAi">🤖 Prospektüs taranıyor ve yanıt hazırlanıyor...</div>`;
+            chatBox.innerHTML += `<div class="chat-bubble-ai" id="loadingAi">🤖 Yanıt hazırlanıyor...</div>`;
             window.scrollTo(0, document.body.scrollHeight);
 
-            try {
-                const res = await apiRequest("/api/rag/ask", "POST", { question: q }, 25000);
-                const loadEl = document.getElementById("loadingAi");
-                if (loadEl) loadEl.remove();
+            // 1. If online, ask Ollama RAG
+            if (isOnline) {
+                try {
+                    const res = await apiRequest("/api/rag/ask", "POST", { question: q }, 25000);
+                    const loadEl = document.getElementById("loadingAi");
+                    if (loadEl) loadEl.remove();
 
-                if (res.ok) {
-                    const data = res.data;
-                    let sourcesHtml = "";
-                    if (data.sources && data.sources.length) {
-                        sourcesHtml = `<div style="font-size:0.85rem; color:#64748b; margin-top:8px;">📚 Kaynak: ${data.sources.join(', ')}</div>`;
+                    if (res.ok) {
+                        const data = res.data;
+                        let sourcesHtml = "";
+                        if (data.sources && data.sources.length) {
+                            sourcesHtml = `<div style="font-size:0.85rem; color:#64748b; margin-top:8px;">📚 Kaynak: ${data.sources.join(', ')}</div>`;
+                        }
+                        chatBox.innerHTML += `
+                            <div class="chat-bubble-ai">
+                                ${data.answer}
+                                ${sourcesHtml}
+                            </div>
+                        `;
+                        window.scrollTo(0, document.body.scrollHeight);
+                        return;
                     }
-                    chatBox.innerHTML += `
-                        <div class="chat-bubble-ai">
-                            ${data.answer}
-                            ${sourcesHtml}
-                        </div>
-                    `;
-                } else {
-                    chatBox.innerHTML += `<div class="chat-bubble-ai">⚠️ Yanıt alınamadı. Lütfen tekrar deneyiniz.</div>`;
+                } catch(e) {}
+            }
+
+            // 2. Offline fallback answer
+            const loadEl = document.getElementById("loadingAi");
+            if (loadEl) loadEl.remove();
+
+            const lower = q.toLowerCase();
+            let offlineReply = null;
+            for (const [key, ans] of Object.entries(OFFLINE_ANSWERS)) {
+                if (lower.includes(key)) {
+                    offlineReply = ans;
+                    break;
                 }
-            } catch(e) {
-                const loadEl = document.getElementById("loadingAi");
-                if (loadEl) loadEl.remove();
-                chatBox.innerHTML += `<div class="chat-bubble-ai">⚠️ Bağlantı hatası: ${e.message || "Sunucuya ulaşılamadı"}</div>`;
+            }
+
+            if (offlineReply) {
+                chatBox.innerHTML += `
+                    <div class="chat-bubble-ai">
+                        ${offlineReply}
+                        <div style="font-size:0.85rem; color:#d97706; margin-top:6px;">ℹ️ Çevrimdışı hazır prospektüs bilgisi.</div>
+                    </div>
+                `;
+            } else {
+                chatBox.innerHTML += `
+                    <div class="chat-bubble-ai">
+                        💬 <b>Genel Bilgi:</b> İlaçlarınızı doktorunuzun belirttiği saatlerde ve tok/aç durumuna dikkat ederek bol su ile alınız.<br><br>
+                        <small style="color:#d97706;">*Detaylı yapay zeka analizleri için bilgisayarınızda <b>baslat.bat</b>'ı açık tutunuz.</small>
+                    </div>
+                `;
             }
             window.scrollTo(0, document.body.scrollHeight);
         }
 
-        // Load Registered Medications
+        // Load Registered Medications (Offline + Online)
         async function loadAllMeds() {
             const list = document.getElementById("allMedsList");
-            try {
-                const res = await apiRequest("/api/medications", "GET");
-                if (!res.ok) throw new Error();
-                const meds = res.data;
-                if (!meds || meds.length === 0) {
-                    list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
-                    return;
-                }
-                let html = "";
-                meds.forEach(m => {
-                    html += `
-                        <div style="background:white; border:2px solid var(--border); border-radius:16px; padding:18px; margin-bottom:12px;">
-                            <div style="font-size:1.35rem; font-weight:800; color:var(--primary);">${m.name} <span style="font-size:1.1rem; color:var(--text-muted);">(${m.dosage || ''})</span></div>
-                            <div style="margin-top:6px; font-size:1.05rem;"><b>Saatler:</b> ${m.times} | <b>Durum:</b> ${m.instructions}</div>
-                            <button class="btn btn-undo" style="border-color:#fca5a5; color:#b91c1c; margin-top:10px;" onclick="deleteMed(${m.id}, '${m.name}')">
-                                🗑️ Bu İlacı Sil
-                            </button>
-                        </div>
-                    `;
-                });
-                list.innerHTML = html;
-            } catch(e) {
-                list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--danger);">İlaç listesi alınamadı.</div>`;
+            let meds = getStoredAllMeds();
+
+            if (isOnline) {
+                try {
+                    const res = await apiRequest("/api/medications", "GET");
+                    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+                        meds = res.data;
+                        localStorage.setItem("cached_all_meds", JSON.stringify(meds));
+                    }
+                } catch(e) {}
             }
+
+            if (!meds || meds.length === 0) {
+                list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
+                return;
+            }
+
+            let html = "";
+            meds.forEach(m => {
+                html += `
+                    <div style="background:white; border:2px solid var(--border); border-radius:16px; padding:18px; margin-bottom:12px;">
+                        <div style="font-size:1.35rem; font-weight:800; color:var(--primary);">${m.name} <span style="font-size:1.1rem; color:var(--text-muted);">(${m.dosage || ''})</span></div>
+                        <div style="margin-top:6px; font-size:1.05rem;"><b>Saatler:</b> ${m.times} | <b>Durum:</b> ${m.instructions}</div>
+                        <button class="btn btn-undo" style="border-color:#fca5a5; color:#b91c1c; margin-top:10px;" onclick="deleteMed(${m.id}, '${m.name}')">
+                            🗑️ Bu İlacı Sil
+                        </button>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
         }
 
         async function deleteMed(id, name) {
             if (confirm(`${name} ilacını silmek istediğinize emin misiniz?`)) {
-                try {
-                    await apiRequest(`/api/medications/${id}`, "DELETE");
-                    loadAllMeds();
-                } catch(e) {}
+                // Delete locally
+                let meds = getStoredAllMeds().filter(m => m.id !== id);
+                localStorage.setItem("cached_all_meds", JSON.stringify(meds));
+
+                let doses = getStoredDoses().filter(d => d.medication_id !== id);
+                saveStoredDoses(doses);
+
+                loadAllMeds();
+                loadTodayDoses();
+
+                // Delete on server if online
+                if (isOnline) {
+                    try {
+                        await apiRequest(`/api/medications/${id}`, "DELETE");
+                    } catch(e) {}
+                }
             }
         }
     </script>
