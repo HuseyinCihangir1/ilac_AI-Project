@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>İlaçAI Mobil</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --success: #16a34a;
+            --success-dark: #15803d;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-size: 19px;
+            line-height: 1.5;
+            padding-bottom: 90px;
+        }
+
+        /* Top Header */
+        header {
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: white;
+            padding: 20px 16px 16px 16px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.9rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .header-date {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 4px;
+            opacity: 0.95;
+        }
+
+        .status-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 6px;
+            cursor: pointer;
+        }
+
+        .dot-online {
+            width: 10px;
+            height: 10px;
+            background-color: #4ade80;
+            border-radius: 50%;
+        }
+        .dot-offline {
+            width: 10px;
+            height: 10px;
+            background-color: #f87171;
+            border-radius: 50%;
+        }
+
+        /* Container */
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dose Card */
+        .dose-card {
+            background-color: var(--card-bg);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 18px;
+            border: 2.5px solid var(--border);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .dose-card.pending {
+            border-left: 10px solid var(--primary-light);
+        }
+
+        .dose-card.taken {
+            background-color: #f0fdf4;
+            border: 2.5px solid #86efac;
+            border-left: 10px solid var(--success);
+        }
+
+        .dose-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .dose-time {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .dose-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .dose-dosage {
+            font-size: 1.15rem;
+            color: var(--primary-light);
+            font-weight: 700;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+        .badge-tok { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .badge-ac { background-color: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+        .badge-fark { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+
+        /* Big Action Buttons */
+        .btn {
+            display: block;
+            width: 100%;
+            min-height: 58px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            border-radius: 16px;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 14px;
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-take {
+            background-color: var(--success);
+            color: white;
+            box-shadow: 0 4px 14px rgba(22, 163, 74, 0.4);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 14px rgba(30, 64, 175, 0.35);
+        }
+
+        .btn-undo {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1.5px solid var(--border);
+            font-size: 1rem;
+            min-height: 44px;
+            margin-top: 10px;
+        }
+
+        /* Progress Banner */
+        .progress-box {
+            background-color: #ffffff;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 18px;
+            border: 2px solid #e2e8f0;
+            text-align: center;
+        }
+        .progress-bar-bg {
+            background-color: #e2e8f0;
+            height: 14px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-bar-fill {
+            background-color: var(--success);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            min-height: 54px;
+            font-size: 1.2rem;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            background-color: white;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-light);
+        }
+
+        /* Chat */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .chat-bubble-user {
+            align-self: flex-end;
+            background-color: #dbeafe;
+            color: #1e3a8a;
+            padding: 14px 18px;
+            border-radius: 18px 18px 4px 18px;
+            max-width: 90%;
+            font-weight: 600;
+        }
+        .chat-bubble-ai {
+            align-self: flex-start;
+            background-color: #ffffff;
+            border: 2px solid #93c5fd;
+            padding: 16px 18px;
+            border-radius: 18px 18px 18px 4px;
+            max-width: 95%;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.04);
+            white-space: pre-wrap;
+        }
+
+        /* Quick Questions */
+        .chip-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .chip {
+            background-color: #e2e8f0;
+            color: #1e293b;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid #cbd5e1;
+        }
+        .chip:active {
+            background-color: #cbd5e1;
+        }
+
+        /* Bottom Navigation Bar */
+        nav.bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #ffffff;
+            border-top: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+        }
+        .nav-item.active {
+            color: var(--primary);
+            background-color: #eff6ff;
+        }
+        .nav-icon {
+            font-size: 1.5rem;
+            margin-bottom: 2px;
+        }
+
+        /* Modal Settings */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal.active { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 440px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <h1>💊 İlaçAI Mobil</h1>
+        <div class="header-date" id="currentDateStr">Yükleniyor...</div>
+        <div class="status-bar" onclick="openSettingsModal()">
+            <span class="dot-offline" id="statusDot"></span>
+            <span id="statusText">Sunucu Kontrol Ediliyor...</span>
+            <span>⚙️</span>
+        </div>
+    </header>
+
+    <!-- Main Views -->
+    <div class="container">
+
+        <!-- TAB 1: BUGÜNÜN İLAÇLARI -->
+        <div id="tab-today" class="tab-content active">
+            <div class="progress-box" id="progressBox">
+                <div style="font-weight: 800; font-size: 1.25rem;" id="progressSummary">Bugünün Dozları</div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBarFill"></div>
+                </div>
+            </div>
+
+            <div id="dosesContainer">
+                <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                    İlaçlar getiriliyor...
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: İLAÇ EKLE -->
+        <div id="tab-add" class="tab-content">
+            <h2 style="margin-bottom: 12px; font-size: 1.6rem; color: var(--primary);">➕ Yeni İlaç Ekle</h2>
+            
+            <div style="background-color: #ffffff; border: 2px dashed #93c5fd; border-radius: 16px; padding: 18px; margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 2.2rem;">📸</div>
+                <div style="font-weight: 800; font-size: 1.15rem; margin: 6px 0;">Fotoğraftan Tanı (Yapay Zeka)</div>
+                <div style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 12px;">İlaç kutusunun fotoğrafını çekin veya seçin</div>
+                <input type="file" id="photoInput" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoUpload(event)">
+                <button type="button" class="btn btn-primary" onclick="document.getElementById('photoInput').click()" style="min-height: 48px; font-size: 1.1rem;">
+                    📷 Fotoğraf Çek / Yükle
+                </button>
+                <div id="photoStatus" style="margin-top: 10px; font-weight: 700; color: var(--primary); font-size: 0.95rem;"></div>
+            </div>
+
+            <form id="addMedForm" onsubmit="handleSaveMed(event)">
+                <div class="form-group">
+                    <label for="medName">İlaç Adı *</label>
+                    <input type="text" id="medName" class="form-control" placeholder="Örn: Parol, Glifor" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="medDosage">Dozaj / Miligram</label>
+                    <input type="text" id="medDosage" class="form-control" placeholder="Örn: 500 mg, 1 tablet">
+                </div>
+
+                <div class="form-group">
+                    <label for="medInstructions">Kullanım Durumu (Aç / Tok)</label>
+                    <select id="medInstructions" class="form-control">
+                        <option value="Tok karnına">Tok karnına</option>
+                        <option value="Aç karnına">Aç karnına</option>
+                        <option value="Yemekle birlikte">Yemekle birlikte</option>
+                        <option value="Farketmez">Farketmez</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="medTimes">Günde Alınacak Saatler *</label>
+                    <input type="text" id="medTimes" class="form-control" value="09:00" placeholder="Örn: 09:00, 21:00" required>
+                    <small style="color: var(--text-muted); font-size: 0.9rem;">Birden fazla ise virgülle ayırınız</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="medCategory">İlaç Türü (İsteğe Bağlı)</label>
+                    <input type="text" id="medCategory" class="form-control" placeholder="Örn: Ağrı Kesici, Şeker, Tansiyon">
+                </div>
+
+                <button type="submit" class="btn btn-take" style="margin-top: 20px;">
+                    💾 İlacı Kaydet
+                </button>
+            </form>
+        </div>
+
+        <!-- TAB 3: AKILLI ASİSTAN -->
+        <div id="tab-assistant" class="tab-content">
+            <h2 style="margin-bottom: 12px; font-size: 1.6rem; color: var(--primary);">💬 İlaç Bilgi Asistanı</h2>
+            <div style="font-size: 1rem; color: var(--text-muted); margin-bottom: 12px;">İlaçlarınızla ilgili aklınıza takılan her şeyi sorabilirsiniz:</div>
+
+            <div class="chip-container">
+                <span class="chip" onclick="askQuickPrompt('Parol aç mı tok mu içilir? Günde kaç tane alabilirim?')">💊 Parol aç/tok?</span>
+                <span class="chip" onclick="askQuickPrompt('Aprol günde kaç kez alınmalıdır?')">💊 Aprol kullanımı?</span>
+                <span class="chip" onclick="askQuickPrompt('Glifor ne ilacıdır, yemekle mi alınır?')">💊 Glifor kullanımı?</span>
+                <span class="chip" onclick="askQuickPrompt('Coraspin çiğnenir mi?')">💊 Coraspin çiğnenir mi?</span>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-bottom: 18px;">
+                <input type="text" id="chatInput" class="form-control" placeholder="Sorunuzu yazınız..." style="flex: 1;">
+                <button type="button" class="btn btn-primary" onclick="sendChatQuestion()" style="width: 80px; min-height: 54px; margin-top: 0;">
+                    Sor
+                </button>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <div class="chat-bubble-ai">
+                    👋 <b>Merhaba!</b> Ben İlaçAI Akıllı Asistanıyım. Kayıtlı prospektüs bilgilerine dayanarak ilaçlarınız hakkında merak ettiğiniz soruları yanıtlayabilirim.
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: İLAÇLARIM -->
+        <div id="tab-meds" class="tab-content">
+            <h2 style="margin-bottom: 14px; font-size: 1.6rem; color: var(--primary);">📋 Kayıtlı İlaçlarım</h2>
+            <div id="allMedsList">
+                <div style="text-align: center; color: var(--text-muted); padding: 30px;">İlaçlar yükleniyor...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('tab-today', this)">
+            <span class="nav-icon">🕒</span>
+            <span>Bugün</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('tab-add', this)">
+            <span class="nav-icon">➕</span>
+            <span>İlaç Ekle</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('tab-assistant', this)">
+            <span class="nav-icon">💬</span>
+            <span>Asistan</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('tab-meds', this)">
+            <span class="nav-icon">📋</span>
+            <span>İlaçlarım</span>
+        </div>
+    </nav>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-box">
+            <h3 style="font-size: 1.4rem; margin-bottom: 10px;">⚙️ API Sunucu Ayarı</h3>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 12px;">
+                USB kablosu ile bağlıyken <b>http://localhost:8000</b> çalışır. Wi-Fi üzerinden ise PC'nizin IP adresini (örn: 10.8.23.157:8000) yazabilirsiniz.
+            </p>
+            <div class="form-group">
+                <label for="serverUrlInput">FastAPI Adresi:</label>
+                <input type="text" id="serverUrlInput" class="form-control" value="http://localhost:8000">
+            </div>
+            <button class="btn btn-primary" onclick="saveServerUrl()">💾 Kaydet ve Yeniden Bağlan</button>
+            <button class="btn btn-undo" onclick="closeSettingsModal()">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        // API Base URL Detection
+        const DEFAULT_URLS = [
+            "http://localhost:8000",
+            "http://10.8.23.157:8000",
+            "http://10.0.2.2:8000"
+        ];
+        let API_BASE = localStorage.getItem("ilacai_api_url") || DEFAULT_URLS[0];
+
+        // Date Display
+        const days = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+        const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+        const now = new Date();
+        document.getElementById("currentDateStr").innerText = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}, ${days[now.getDay()]}`;
+
+        // Initialize App
+        window.onload = function() {
+            document.getElementById("serverUrlInput").value = API_BASE;
+            detectAndConnectBackend();
+        };
+
+        async function detectAndConnectBackend() {
+            updateStatus(false, "Bağlanıyor...");
+            for (const url of [API_BASE, ...DEFAULT_URLS]) {
+                try {
+                    const res = await fetch(`${url}/api/health`, { method: "GET", signal: AbortSignal.timeout(2000) });
+                    if (res.ok) {
+                        API_BASE = url;
+                        localStorage.setItem("ilacai_api_url", url);
+                        updateStatus(true, "FastAPI Bağlı");
+                        loadTodayDoses();
+                        loadAllMeds();
+                        return;
+                    }
+                } catch (e) {}
+            }
+            updateStatus(false, "Sunucuya Ulaşılamadı");
+            loadTodayDosesFromCache();
+        }
+
+        function updateStatus(online, text) {
+            const dot = document.getElementById("statusDot");
+            const lbl = document.getElementById("statusText");
+            dot.className = online ? "dot-online" : "dot-offline";
+            lbl.innerText = text;
+        }
+
+        function openSettingsModal() {
+            document.getElementById("settingsModal").classList.add("active");
+        }
+        function closeSettingsModal() {
+            document.getElementById("settingsModal").classList.remove("active");
+        }
+        function saveServerUrl() {
+            const val = document.getElementById("serverUrlInput").value.trim().replace(/\/$/, "");
+            if (val) {
+                API_BASE = val;
+                localStorage.setItem("ilacai_api_url", val);
+                closeSettingsModal();
+                detectAndConnectBackend();
+            }
+        }
+
+        // Tab Navigation
+        function switchTab(tabId, el) {
+            document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+            document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+            document.getElementById(tabId).classList.add("active");
+            el.classList.add("active");
+            if (tabId === "tab-today") loadTodayDoses();
+            if (tabId === "tab-meds") loadAllMeds();
+        }
+
+        // Load Today's Doses
+        async function loadTodayDoses() {
+            const container = document.getElementById("dosesContainer");
+            try {
+                const res = await fetch(`${API_BASE}/api/doses/today`, { signal: AbortSignal.timeout(4000) });
+                if (!res.ok) throw new Error("API Hatası");
+                const doses = await res.json();
+                localStorage.setItem("cached_today_doses", JSON.stringify(doses));
+                renderDoses(doses);
+            } catch (err) {
+                loadTodayDosesFromCache();
+            }
+        }
+
+        function loadTodayDosesFromCache() {
+            const cached = localStorage.getItem("cached_today_doses");
+            if (cached) {
+                try {
+                    renderDoses(JSON.parse(cached));
+                    return;
+                } catch(e) {}
+            }
+            document.getElementById("dosesContainer").innerHTML = `
+                <div style="background:#fee2e2; border:2px solid #ef4444; border-radius:16px; padding:20px; text-align:center;">
+                    <div style="font-weight:800; color:#991b1b; font-size:1.2rem;">⚠️ API Sunucusuna Bağlanılamadı</div>
+                    <p style="margin-top:6px; font-size:1rem; color:#7f1d1d;">Lütfen bilgisayarda FastAPI'nin çalıştığından emin olunuz.</p>
+                    <button class="btn btn-primary" onclick="detectAndConnectBackend()" style="margin-top:14px; min-height:48px;">Yeniden Dene</button>
+                </div>
+            `;
+        }
+
+        function renderDoses(doses) {
+            const container = document.getElementById("dosesContainer");
+            if (!doses || doses.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:50px 20px; background:white; border-radius:18px; border:2px solid var(--border);">
+                        <div style="font-size:3rem;">🌟</div>
+                        <div style="font-size:1.3rem; font-weight:800; margin-top:8px;">Bugün İçin Planlanmış Doz Yok</div>
+                        <div style="color:var(--text-muted); margin-top:6px;">'İlaç Ekle' sekmesinden yeni ilaç ekleyebilirsiniz.</div>
+                    </div>
+                `;
+                updateProgress(0, 0);
+                return;
+            }
+
+            const total = doses.length;
+            const taken = doses.filter(d => d.status === "ALINDI").length;
+            updateProgress(taken, total);
+
+            let html = "";
+            doses.forEach(dose => {
+                const isTaken = dose.status === "ALINDI";
+                const badgeClass = dose.instructions.includes("aç") ? "badge-ac" : (dose.instructions.includes("fark") ? "badge-fark" : "badge-tok");
+                const badgeIcon = dose.instructions.includes("aç") ? "🥣" : "🍽️";
+
+                html += `
+                    <div class="dose-card ${isTaken ? 'taken' : 'pending'}">
+                        <div class="dose-header">
+                            <span class="dose-time">⏰ ${dose.scheduled_time}</span>
+                            <span style="font-weight:800; color:${isTaken ? 'var(--success-dark)' : 'var(--warning)'}; font-size:1.15rem;">
+                                ${isTaken ? '✅ ALINDI' : '⏳ Bekliyor'}
+                            </span>
+                        </div>
+                        <div class="dose-title" style="${isTaken ? 'text-decoration: line-through; opacity:0.8;' : ''}">
+                            ${dose.medication_name} <span class="dose-dosage">(${dose.dosage || ''})</span>
+                        </div>
+                        <span class="badge ${badgeClass}">${badgeIcon} ${dose.instructions}</span>
+                        
+                        ${!isTaken ? `
+                            <button class="btn btn-take" onclick="takeDose(${dose.dose_id}, '${dose.medication_name}')">
+                                İlacımı Aldım ✅
+                            </button>
+                        ` : `
+                            <button class="btn btn-undo" onclick="undoDose(${dose.dose_id})">
+                                ↩️ Yanlışlıkla Bastım (Geri Al)
+                            </button>
+                        `}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function updateProgress(taken, total) {
+            const sumEl = document.getElementById("progressSummary");
+            const barEl = document.getElementById("progressBarFill");
+            if (total === 0) {
+                sumEl.innerText = "Planlanmış İlaç Yok";
+                barEl.style.width = "0%";
+            } else {
+                const pct = Math.round((taken / total) * 100);
+                sumEl.innerHTML = taken === total ? "🎉 Harika! Bugünün Tüm Dozları Alındı!" : `Bugün: <b>${total}</b> dozun <b>${taken}</b> tanesi alındı (${pct}%)`;
+                barEl.style.width = `${pct}%`;
+            }
+        }
+
+        // Take Dose Action
+        async function takeDose(doseId, medName) {
+            try {
+                if (window.Android && window.Android.vibrate) window.Android.vibrate();
+                const res = await fetch(`${API_BASE}/api/doses/${doseId}/take`, { method: "POST" });
+                if (res.ok) {
+                    if (window.Android && window.Android.showToast) {
+                        window.Android.showToast(`Şifa olsun! ${medName} alındı olarak kaydedildi.`);
+                    }
+                    loadTodayDoses();
+                } else {
+                    alert("Doz kaydedilemedi.");
+                }
+            } catch(e) {
+                alert("Bağlantı hatası: " + e.message);
+            }
+        }
+
+        async function undoDose(doseId) {
+            try {
+                await fetch(`${API_BASE}/api/doses/${doseId}/undo`, { method: "POST" });
+                loadTodayDoses();
+            } catch(e) {}
+        }
+
+        // Photo Upload & Vision
+        async function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const st = document.getElementById("photoStatus");
+            st.innerText = "🤖 Görsel analiz ediliyor (moondream)... Lütfen bekleyiniz.";
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/medications/extract-info`, {
+                    method: "POST",
+                    body: formData
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.name) document.getElementById("medName").value = data.name;
+                    if (data.dosage) document.getElementById("medDosage").value = data.dosage;
+                    if (data.category) document.getElementById("medCategory").value = data.category;
+                    if (data.instructions) document.getElementById("medInstructions").value = data.instructions;
+                    st.innerText = "🎉 Bilgiler kutudan okundu ve forma dolduruldu!";
+                } else {
+                    st.innerText = "Görsel okunamadı, bilgileri elle yazabilirsiniz.";
+                }
+            } catch (err) {
+                st.innerText = "Hata: " + err.message;
+            }
+        }
+
+        // Save Medication
+        async function handleSaveMed(e) {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById("medName").value.trim(),
+                dosage: document.getElementById("medDosage").value.trim(),
+                instructions: document.getElementById("medInstructions").value,
+                times: document.getElementById("medTimes").value.trim() || "09:00",
+                category: document.getElementById("medCategory").value.trim(),
+                is_active: true
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/api/medications`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    if (window.Android && window.Android.showToast) window.Android.showToast(`${payload.name} başarıyla kaydedildi!`);
+                    else alert("✅ İlaç başarıyla kaydedildi!");
+                    document.getElementById("addMedForm").reset();
+                    document.getElementById("photoStatus").innerText = "";
+                    switchTab('tab-today', document.querySelector(".nav-item"));
+                } else {
+                    alert("Kayıt başarısız oldu.");
+                }
+            } catch (err) {
+                alert("Bağlantı hatası: " + err.message);
+            }
+        }
+
+        // RAG Assistant Chat
+        function askQuickPrompt(q) {
+            document.getElementById("chatInput").value = q;
+            sendChatQuestion();
+        }
+
+        async function sendChatQuestion() {
+            const input = document.getElementById("chatInput");
+            const q = input.value.trim();
+            if (!q) return;
+
+            input.value = "";
+            const chatBox = document.getElementById("chatContainer");
+            chatBox.innerHTML += `<div class="chat-bubble-user">❓ ${q}</div>`;
+            chatBox.innerHTML += `<div class="chat-bubble-ai" id="loadingAi">🤖 Prospektüs taranıyor ve yanıt hazırlanıyor...</div>`;
+            window.scrollTo(0, document.body.scrollHeight);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/rag/ask`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: q })
+                });
+                const loadEl = document.getElementById("loadingAi");
+                if (loadEl) loadEl.remove();
+
+                if (res.ok) {
+                    const data = await res.json();
+                    let sourcesHtml = "";
+                    if (data.sources && data.sources.length) {
+                        sourcesHtml = `<div style="font-size:0.85rem; color:#64748b; margin-top:8px;">📚 Kaynak: ${data.sources.join(', ')}</div>`;
+                    }
+                    chatBox.innerHTML += `
+                        <div class="chat-bubble-ai">
+                            ${data.answer}
+                            ${sourcesHtml}
+                        </div>
+                    `;
+                } else {
+                    chatBox.innerHTML += `<div class="chat-bubble-ai">⚠️ Yanıt alınamadı. Lütfen tekrar deneyiniz.</div>`;
+                }
+            } catch(e) {
+                const loadEl = document.getElementById("loadingAi");
+                if (loadEl) loadEl.remove();
+                chatBox.innerHTML += `<div class="chat-bubble-ai">⚠️ Bağlantı hatası: ${e.message}</div>`;
+            }
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        // Load Registered Medications
+        async function loadAllMeds() {
+            const list = document.getElementById("allMedsList");
+            try {
+                const res = await fetch(`${API_BASE}/api/medications`);
+                if (!res.ok) throw new Error();
+                const meds = await res.json();
+                if (meds.length === 0) {
+                    list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
+                    return;
+                }
+                let html = "";
+                meds.forEach(m => {
+                    html += `
+                        <div style="background:white; border:2px solid var(--border); border-radius:16px; padding:18px; margin-bottom:12px;">
+                            <div style="font-size:1.35rem; font-weight:800; color:var(--primary);">${m.name} <span style="font-size:1.1rem; color:var(--text-muted);">(${m.dosage || ''})</span></div>
+                            <div style="margin-top:6px; font-size:1.05rem;"><b>Saatler:</b> ${m.times} | <b>Durum:</b> ${m.instructions}</div>
+                            <button class="btn btn-undo" style="border-color:#fca5a5; color:#b91c1c; margin-top:10px;" onclick="deleteMed(${m.id}, '${m.name}')">
+                                🗑️ Bu İlacı Sil
+                            </button>
+                        </div>
+                    `;
+                });
+                list.innerHTML = html;
+            } catch(e) {
+                list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--danger);">İlaç listesi alınamadı.</div>`;
+            }
+        }
+
+        async function deleteMed(id, name) {
+            if (confirm(`${name} ilacını silmek istediğinize emin misiniz?`)) {
+                try {
+                    await fetch(`${API_BASE}/api/medications/${id}`, { method: "DELETE" });
+                    loadAllMeds();
+                } catch(e) {}
+            }
+        }
+    </script>
+</body>
+</html>
