@@ -1,0 +1,22 @@
+# Core Backend & REST API
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+sqlalchemy>=2.0.28
+python-multipart>=0.0.9
+
+# Frontend
+streamlit>=1.32.0
+requests>=2.31.0
+
+# Image & Document Processing
+Pillow>=10.2.0
+pdfplumber>=0.10.3
+
+# RAG & Semantic Text Retrieval
+scikit-learn>=1.4.0
+numpy>=1.24.0
+
+# Optional Testing
+pytest>=8.0.0
+httpx>=0.27.0
