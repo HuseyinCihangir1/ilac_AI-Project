@@ -1,9 +1,23 @@
 import os
+import sys
+from pathlib import Path
 from datetime import datetime
+
+# Ensure project root and frontend directories are always in Python's search path
+CURRENT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = CURRENT_DIR.parent
+for p in [str(PROJECT_ROOT), str(CURRENT_DIR)]:
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
 import streamlit as st
 
-from frontend.style import SENIOR_APP_CSS
-from frontend.api_client import client
+try:
+    from frontend.style import SENIOR_APP_CSS
+    from frontend.api_client import client
+except ImportError:
+    from style import SENIOR_APP_CSS
+    from api_client import client
 
 # Page Configuration (Mobile-focused, accessible layout)
 st.set_page_config(
@@ -30,7 +44,7 @@ MONTHS_TR = {
 def get_turkish_date() -> str:
     now = datetime.now()
     day_name = DAYS_TR.get(now.weekday(), "")
-    month_name = MONTHS_TR.get(now.month(), "")
+    month_name = MONTHS_TR.get(now.month, "")
     return f"{now.day} {month_name} {now.year}, {day_name}"
 
 
