@@ -3,7 +3,7 @@ import sys
 import os
 
 ADB = r"C:\Users\theja\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-APK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk")
+APK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android", "app", "build", "outputs", "apk", "release", "app-release.apk")
 
 print("=" * 60)
 print("📱 İlaçAI Android Uygulaması Telefona Yükleniyor...")

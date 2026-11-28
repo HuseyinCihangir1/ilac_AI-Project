@@ -8,7 +8,7 @@ echo ========================================================
 echo.
 
 set ADB="C:\Users\theja\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-set APK="android\app\build\outputs\apk\debug\app-debug.apk"
+set APK="android\app\build\outputs\apk\release\app-release.apk"
 
 echo 1. USB Bağlantısı ve Port Yönlendirme (8000) Ayarlanıyor...
 %ADB% reverse tcp:8000 tcp:8000

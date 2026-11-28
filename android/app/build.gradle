@@ -6,10 +6,21 @@ android {
     namespace 'com.ilacai.app'
     compileSdk 34
 
+    signingConfigs {
+        release {
+            storeFile file("release.keystore")
+            storePassword "ilacai123"
+            keyAlias "ilacai"
+            keyPassword "ilacai123"
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+    }
+
     defaultConfig {
         applicationId "com.ilacai.app"
-        minSdk 24
-        targetSdk 34
+        minSdk 21
+        targetSdk 33
         versionCode 1
         versionName "1.0.0"
 
@@ -19,10 +30,11 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix ".debug"
+            signingConfig signingConfigs.release
             debuggable true
         }
     }
