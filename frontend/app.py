@@ -109,7 +109,15 @@ with tab_today:
     st.markdown("<h3>Bugün Alınacak İlaçlar</h3>", unsafe_allow_html=True)
 
     if not is_backend_online:
-        st.error("⚠️ FastAPI arka plan sunucusuna bağlanılamıyor. Lütfen terminalden backend'i başlatınız: `uvicorn backend.main:app --reload`")
+        st.error(
+            "⚠️ **FastAPI arka plan sunucusu henüz başlatılmadı veya bağlanılamıyor.**\n\n"
+            "Lütfen yeni bir terminal açarak şu komutlardan birini çalıştırınız:\n"
+            "- `python backend/main.py` *(Önerilen)*\n"
+            "- veya `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000`\n"
+            "- veya tüm sistemi tek komutla açmak için: `python baslat.py`"
+        )
+        if st.button("🔄 Yeniden Bağlanmayı Dene", key="retry_backend_btn"):
+            st.rerun()
     else:
         doses = client.get_today_doses()
 

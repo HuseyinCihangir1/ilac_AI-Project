@@ -5,21 +5,35 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-API_BASE_URL = os.getenv("FASTAPI_URL", "http://127.0.0.1:8000").rstrip("/")
+ENV_URL = os.getenv("FASTAPI_URL")
+CANDIDATE_URLS = [ENV_URL] if ENV_URL else ["http://127.0.0.1:8000", "http://localhost:8000"]
 
 
 class IlacAIClient:
-    def __init__(self, base_url: str = API_BASE_URL):
-        self.base_url = base_url
+    def __init__(self, base_url: Optional[str] = None):
+        self.base_url = base_url or CANDIDATE_URLS[0]
+        self.candidate_urls = CANDIDATE_URLS
 
     def get_system_status(self) -> Dict[str, Any]:
-        """Check FastAPI backend and Ollama connectivity."""
-        try:
-            resp = requests.get(f"{self.base_url}/", timeout=4)
-            if resp.status_code == 200:
-                return resp.json()
-        except Exception as e:
-            logger.warning(f"Backend offline: {e}")
+        """Check FastAPI backend and Ollama connectivity with auto host detection."""
+        # Check candidate URLs to find active backend
+        for url in self.candidate_urls:
+            try:
+                # Fast ping to dedicated lightweight endpoint
+                ping = requests.get(f"{url}/api/health", timeout=1.5)
+                if ping.status_code == 200:
+                    self.base_url = url
+                    # Try to fetch full info from root
+                    try:
+                        resp = requests.get(f"{self.base_url}/", timeout=3)
+                        if resp.status_code == 200:
+                            return resp.json()
+                    except Exception:
+                        pass
+                    return {"status": "online", "ollama_connected": False, "prospektus_count": 0}
+            except Exception:
+                continue
+
         return {"status": "offline", "ollama_connected": False, "prospektus_count": 0}
 
     def get_today_doses(self) -> List[Dict[str, Any]]:
