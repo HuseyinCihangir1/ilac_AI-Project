@@ -3,6 +3,19 @@ import sys
 import time
 import os
 import signal
+import socket
+
+def get_wifi_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "192.168.1.39"
+
+wifi_ip = get_wifi_ip()
 
 print("=" * 60)
 print("💊 İlaçAI - Kişisel İlaç Takip ve Akıllı Asistan Başlatılıyor...")
@@ -20,21 +33,13 @@ backend_proc = subprocess.Popen(
     env=sub_env
 )
 
-# Optional: If phone is connected via USB, forward port 8000 automatically
-try:
-    adb_path = r"C:\Users\theja\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-    if os.path.exists(adb_path):
-        subprocess.run([adb_path, "reverse", "tcp:8000", "tcp:8000"], capture_output=True, check=False)
-except Exception:
-    pass
-
 time.sleep(2)
 
 # 2. Start Streamlit Frontend
 print("\n[2/2] 🎨 Streamlit Kullanıcı Arayüzü Başlatılıyor (Port 8501)...")
-print("👉 Tarayıcınız otomatik açılmazsa şu adrese gidin: http://localhost:8501")
-print("📱 Mobil Uygulama Wi-Fi API Adresi: http://10.8.23.157:8000")
-print("🔌 Mobil Uygulama USB API Adresi:  http://127.0.0.1:8000")
+print("👉 Bilgisayar Tarayıcısı:            http://localhost:8501")
+print(f"📶 Mobil Uygulama Wi-Fi API Adresi:  http://{wifi_ip}:8000")
+print(f"📲 Telefondan Doğrudan APK İndirme: http://{wifi_ip}:8000/apk")
 print("👉 Kapatmak için bu pencerede CTRL + C tuşlarına basın.\n")
 
 frontend_proc = subprocess.Popen(
