@@ -67,7 +67,7 @@ if "form_notes" not in st.session_state:
 # ============================================================================
 # Header Section
 # ============================================================================
-st.markdown("<h1>💊 İlaçAI</h1>", unsafe_allow_html=True)
+st.markdown("<h1>🌿 İlaçAI</h1>", unsafe_allow_html=True)
 st.markdown(
     f"<div class='app-subtitle'><b>🗓️ {get_turkish_date()}</b><br>Kişisel İlaç Takip ve Akıllı Sağlık Asistanı</div>",
     unsafe_allow_html=True
