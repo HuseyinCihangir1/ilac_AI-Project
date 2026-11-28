@@ -188,9 +188,11 @@ class RAGService:
     def _generate_fallback_answer(self, question: str, chunks: List[Tuple[RAGDocumentChunk, float]]) -> str:
         """Friendly fallback response extracted directly from indexed prospectuses."""
         if not chunks:
+            available_names = [f.stem.capitalize() for f in self.data_dir.glob("*.txt")]
+            names_str = ", ".join(available_names) if available_names else "Parol, Paxera, Aprol, Glifor, Coraspin"
             return (
                 "Merhaba. Sorduğunuz soruya ait prospektüs kaydı sistemde bulunamadı.\n\n"
-                "Sistemde şu an kayıtlı olan örnek ilaçlar: Parol, Aprol, Glifor ve Coraspin'dir. "
+                f"Sistemde şu an taranabilen prospektüsler: **{names_str}**.\n\n"
                 "Lütfen bu ilaçlardan biri hakkında soru sorabilir veya yeni bir prospektüs ekleyebilirsiniz.\n\n"
                 "⚠️ Hatırlatma: İlaçlarınızla ilgili en doğru kararı daima doktorunuza ve eczacınıza danışarak alınız."
             )
