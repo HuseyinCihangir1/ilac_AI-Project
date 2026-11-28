@@ -24,11 +24,11 @@ from backend.services.rag_service import rag_service
 
 # Logging setup
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("dozai-backend")
+logger = logging.getLogger("ilacai-backend")
 
 # Initialize FastAPI app
 app = FastAPI(
-    title="DozAI - İlaç Takip ve Akıllı İlaç Asistanı API",
+    title="İlaçAI - İlaç Takip ve Akıllı İlaç Asistanı API",
     description="60 yaş ve üzeri bireyler için kıdemli yaşlı dostu İlaç Takip ve RAG Asistanı REST API",
     version="1.0.0"
 )
@@ -94,7 +94,7 @@ def root_status():
     models = ollama_service.list_models() if ollama_ok else []
     return {
         "status": "online",
-        "app_name": "DozAI API",
+        "app_name": "İlaçAI API",
         "version": "1.0.0",
         "ollama_connected": ollama_ok,
         "ollama_models": models,

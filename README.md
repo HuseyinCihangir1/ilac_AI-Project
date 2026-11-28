@@ -1,6 +1,6 @@
-# 💊 DozAI (İlaçAI) - Yaşlı Dostu Kişisel İlaç Takip ve Akıllı Sağlık Asistanı (MVP)
+# 💊 İlaçAI - Yaşlı Dostu Kişisel İlaç Takip ve Akıllı Sağlık Asistanı (MVP)
 
-**DozAI**, özellikle **60 yaş ve üzeri kıymetli büyüklerimizin** tek başlarına rahatlıkla kullanabilmeleri için tasarlanmış; mobil uygulama görünümünde, yüksek kontrastlı, büyük butonlu, **FastAPI** mimarisi üzerinde çalışan ve tamamen **yerel Ollama yapay zeka modelleriyle (`moondream` & `qwen2.5:1.5b`)** güçlendirilmiş bir İlaç Takip ve Akıllı İlaç Asistanı (RAG) projesidir.
+**İlaçAI**, özellikle **60 yaş ve üzeri kıymetli büyüklerimizin** tek başlarına rahatlıkla kullanabilmeleri için tasarlanmış; mobil uygulama görünümünde, yüksek kontrastlı, büyük butonlu, **FastAPI** mimarisi üzerinde çalışan ve tamamen **yerel Ollama yapay zeka modelleriyle (`moondream` & `qwen2.5:1.5b`)** güçlendirilmiş bir İlaç Takip ve Akıllı İlaç Asistanı (RAG) projesidir.
 
 ---
 
@@ -15,12 +15,12 @@
    - **FastAPI** arkada bağımsız bir REST API olarak çalışır (ileride React Native / Flutter / Android Jetpack Compose doğrudan bu API'ye bağlanabilir).
    - **Streamlit**, FastAPI uç noktalarını tüketen hafif ve modern bir arayüzdür.
 3. **Maliyetsiz ve Yerel SQLite Veritabanı:**
-   - Proje dizininde `dozai.db` dosyası otomatik olarak oluşturulur.
+   - Proje dizininde `ilacai.db` dosyası otomatik olarak oluşturulur.
    - İlaçlar, günlük kullanım saatleri ve günlük alınan/bekleyen doz kayıtları SQLite üzerinde tutulur.
 4. **Yerel Görsel Yapay Zeka (Ollama `moondream`):**
    - İlaç kutusunun fotoğrafı yüklendiğinde `moondream` modeli kutu üzerindeki ilaç adını, miligramını ve kullanım bilgilerini okur ve kayıt formuna otomatik doldurur.
 5. **Akıllı İlaç Asistanı (Prospektüs RAG + Ollama `qwen2.5:1.5b`):**
-   - `prospektusler/` klasöründeki resmi ilaç prospektüsleri (Parol, Aprol, Glifor, Coraspin vb.) vektörel/metin tabanlı olarak taranır.
+   - `prospektusler/` klasöründeki resmi ilaç prospektüsleri (Parol, Aprol, Glifor, Coraspin vb.) taranır.
    - Kullanıcı *"Bu ilaç aç mı tok mu içilir?"*, *"Günde kaç kez alabilirim?"* gibi sorular sorduğunda `qwen2.5:1.5b` modeli yaşlıların anlayabileceği nazik ve net bir Türkçe ile yanıt verir.
 
 ---
@@ -29,8 +29,10 @@
 
 ```
 ilac_AI/
+├── baslat.py                 # ⭐ Tek komutla hem API'yi hem Arayüzü başlatan dosya
+├── baslat.bat                # Windows için çift tıklamalı başlatıcı
 ├── backend/                  # FastAPI REST API ve İş Mantığı
-│   ├── config.py             # Veritabanı ve Ollama ayarları
+│   ├── config.py             # Veritabanı (ilacai.db) ve Ollama ayarları
 │   ├── database.py           # SQLite SQLAlchemy motoru ve oturum yönetimi
 │   ├── models.py             # Medication ve DoseLog tabloları
 │   ├── schemas.py            # Pydantic veri doğrulama şemaları
@@ -42,82 +44,53 @@ ilac_AI/
 │   ├── app.py                # Streamlit ana ekranı (4 sekmeli mobil yapı)
 │   ├── api_client.py         # FastAPI uç noktalarına istek atan istemci
 │   └── style.py              # 60+ yaş için yüksek kontrastlı CSS stilleri
-├── database/                 # Veritabanı dizini (dozai.db)
+├── database/                 # Veritabanı dizini
 ├── prospektusler/            # Örnek ilaç prospektüsleri (.txt / .pdf)
 │   ├── parol.txt             # Parol 500 mg kullanım bilgisi
 │   ├── aprol.txt             # Aprol 550 mg (Naproksen) kullanım bilgisi
 │   ├── glifor.txt            # Glifor 1000 mg (Metformin) kullanım bilgisi
 │   └── coraspin.txt          # Coraspin 100 mg kullanım bilgisi
 ├── tests/                    # Otomatik uçtan uca sistem testleri
-│   └── test_dozai.py         # API, veritabanı, RAG testleri
+│   └── test_ilacai.py        # API, veritabanı, RAG testleri
 ├── requirements.txt          # Gerekli Python kütüphaneleri
 └── README.md                 # Proje tanıtım ve çalıştırma rehberi
 ```
 
 ---
 
-## 🚀 Kurulum ve Adım Adım Çalıştırma Rehberi
+## 🚀 Çıktı Almak İçin Nasıl Çalıştırılır?
 
-### Adım 1: Gereksinimleri Yükleyin
-Proje kök dizininde bir terminal açın ve gerekli kütüphaneleri kurun:
+Projeyi çalıştırmanın **en kolay 2 yolu** vardır:
+
+### 🌟 Yöntem 1 (Önerilen - Tek Komutla Çalıştırma):
+Terminalde doğrudan şunu yazmanız yeterlidir:
 ```bash
-pip install -r requirements.txt
+python baslat.py
 ```
+*(Windows'ta isterseniz doğrudan `baslat.bat` dosyasına çift tıklayabilirsiniz.)*
 
-### Adım 2: Ollama Modellerini Hazırlayın
-Bilgisayarınızda [Ollama](https://ollama.com)'nın kurulu ve çalışır durumda olduğundan emin olun:
-```bash
-# Görsel ilaç kutusu tanıma modeli:
-ollama pull moondream
-
-# Türkçe akıllı asistan modeli:
-ollama pull qwen2.5:1.5b
-```
+Bu komut:
+1. Arka planda **FastAPI API** sunucusunu (`http://localhost:8000`) ayağa kaldırır.
+2. Ardından **Streamlit Arayüzünü** (`http://localhost:8501`) açarak tarayıcınızda ekranı karşınıza getirir.
 
 ---
 
-### Adım 3: FastAPI Backend Sunucusunu Başlatın
-Ayrı bir terminal penceresinde aşağıdaki komutu çalıştırarak REST API sunucusunu ayağa kaldırın:
-```bash
-uvicorn backend.main:app --reload --port 8000
-```
-- API başarıyla çalıştığında: `http://localhost:8000`
-- İnteraktif Swagger Dokümantasyonu: `http://localhost:8000/docs` adresinde görüntülenebilir.
+### Yöntem 2 (Ayrı Terminallerde Adım Adım Çalıştırma):
 
----
-
-### Adım 4: Streamlit Frontend Arayüzünü Başlatın
-İkinci bir terminal penceresinde aşağıdaki komutu çalıştırarak kullanıcı arayüzünü açın:
-```bash
-streamlit run frontend/app.py
-```
-- Tarayıcınızda otomatik olarak açılacaktır: `http://localhost:8501`
-
----
-
-## 📱 Kullanım Kılavuzu
-
-1. **🕒 Bugün Sekmesi:**
-   - Bugün alınması gereken ilaçlar saat sırasına göre listelenir.
-   - İlacınızı aldığınızda yeşil renkli **"İlacımı Aldım ✅"** butonuna basmanız yeterlidir. Alınan saat otomatik kaydedilir.
-2. **➕ İlaç Ekle Sekmesi:**
-   - **Fotoğraf ile:** İlaç kutusunun fotoğrafını yükleyin, *"Fotoğrafı İncele"* butonuna basın. `moondream` modeli bilgileri okuyarak forma doldurur.
-   - **Elle Ekleme:** İlaç adını, saatini (örn: `09:00, 21:00`) ve Aç/Tok durumunu seçip *"İlacı Kaydet"* butonuna basarak kaydedin.
-3. **💬 Asistan Sekmesi:**
-   - İlaçlarınızla ilgili aklınıza takılan her şeyi sorabilirsiniz (*"Parol aç mı tok mu içilir?"*, *"Glifor nasıl kullanılır?"* vb.).
-   - Asistan, `prospektusler/` arşivini tarayarak Türkçe, net ve güvenli bilgi sağlar.
-4. **📋 İlaçlarım Sekmesi:**
-   - Kayıtlı ilaçlarınızı görebilir, silebilir ve sisteme yeni ilaç prospektüsleri (.txt/.pdf) yükleyebilirsiniz.
+1. **Terminal 1 - FastAPI Backend:**
+   ```bash
+   uvicorn backend.main:app --reload --port 8000
+   ```
+2. **Terminal 2 - Streamlit Frontend:**
+   ```bash
+   streamlit run frontend/app.py
+   ```
+Tarayıcınızda `http://localhost:8501` adresine giderek uygulamayı kullanmaya başlayabilirsiniz!
 
 ---
 
 ## 🧪 Testlerin Çalıştırılması
-Sistemin tüm bileşenlerini (FastAPI, SQLite, Doz Takibi, RAG motoru) test etmek için:
+Sistemin tüm fonksiyonlarını doğrulamak için:
 ```bash
-python tests/test_dozai.py
+python tests/test_ilacai.py
 ```
-
----
-
-## 🛡️ Güvenlik ve Tıbbi Sorumluluk Reddi
-*DozAI, kişisel ilaç takibinizi kolaylaştırmak ve prospektüs bilgilerine hızlı erişim sağlamak amacıyla geliştirilmiş bir yapay zeka asistanıdır. Asla hekim teşhisi veya tedavisi yerine geçmez. İlaç kullanımınızla ilgili tüm kararlarda daima doktorunuza ve eczacınıza danışınız.*

@@ -7,7 +7,7 @@ from frontend.api_client import client
 
 # Page Configuration (Mobile-focused, accessible layout)
 st.set_page_config(
-    page_title="DozAI - Kişisel İlaç Takibi & Akıllı Asistan",
+    page_title="İlaçAI - Kişisel İlaç Takibi & Akıllı Asistan",
     page_icon="💊",
     layout="centered",
     initial_sidebar_state="collapsed"
@@ -53,7 +53,7 @@ if "form_notes" not in st.session_state:
 # ============================================================================
 # Header Section
 # ============================================================================
-st.markdown("<h1>💊 DozAI</h1>", unsafe_allow_html=True)
+st.markdown("<h1>💊 İlaçAI</h1>", unsafe_allow_html=True)
 st.markdown(
     f"<div class='app-subtitle'><b>🗓️ {get_turkish_date()}</b><br>Kişisel İlaç Takip ve Akıllı Sağlık Asistanı</div>",
     unsafe_allow_html=True
@@ -380,7 +380,7 @@ with tab_assistant:
                     <div style="font-size:1.15rem; color:#0f172a; margin-top:4px;">{chat['question']}</div>
                 </div>
                 <div class="assistant-card">
-                    <div style="font-weight:800; color:#15803d; font-size:1.15rem; margin-bottom:8px;">🤖 DozAI Asistan Yanıtı:</div>
+                    <div style="font-weight:800; color:#15803d; font-size:1.15rem; margin-bottom:8px;">🤖 İlaçAI Asistan Yanıtı:</div>
                     <div style="white-space: pre-wrap; font-size:1.1rem;">{chat['answer']}</div>
                 </div>
                 """,
@@ -396,7 +396,7 @@ with tab_assistant:
 
     # Safety Notice
     st.write("")
-    st.warning("⚠️ **Tıbbi Uyarı**: DozAI bir yapay zeka asistanıdır. Sağlığınız ve tedavinizle ilgili en doğru kararı daima hekiminiz ve eczacınız vermelidir.")
+    st.warning("⚠️ **Tıbbi Uyarı**: İlaçAI bir yapay zeka asistanıdır. Sağlığınız ve tedavinizle ilgili en doğru kararı daima hekiminiz ve eczacınız vermelidir.")
 
 # ============================================================================
 # TAB 4: KAYITLI İLAÇLARIM & PROSPEKTÜSLER

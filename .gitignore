@@ -2,4 +2,8 @@ venv/
 .venv/
 __pycache__/
 *.db
+*.sqlite3
+ilacai.db
+dozai.db
 .env
+powershell.bat

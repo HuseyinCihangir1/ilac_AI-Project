@@ -4,11 +4,11 @@ from pathlib import Path
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fastapi.testclient import TestClient
 from backend.database import init_db
 from backend.main import app
 from backend.services.ollama_service import ollama_service
 from backend.services.rag_service import rag_service
+from fastapi.testclient import TestClient
 
 init_db()
 client = TestClient(app)
@@ -128,4 +128,4 @@ if __name__ == "__main__":
     test_medication_crud_and_daily_doses()
     test_rag_service()
     test_vision_parser_fallback()
-    print("\n🎉 ALL TESTS PASSED SUCCESSFULLY! 🎉")
+    print("\n🎉 ALL İLAÇAI TESTS PASSED SUCCESSFULLY! 🎉")

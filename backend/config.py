@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Base directories
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "dozai.db"
+DB_PATH = BASE_DIR / "ilacai.db"
 PROSPEKTUS_DIR = BASE_DIR / "prospektusler"
 
 # Database Configuration

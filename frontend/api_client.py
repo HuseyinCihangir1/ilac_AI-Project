@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 API_BASE_URL = os.getenv("FASTAPI_URL", "http://127.0.0.1:8000").rstrip("/")
 
 
-class DozAIClient:
+class IlacAIClient:
     def __init__(self, base_url: str = API_BASE_URL):
         self.base_url = base_url
 
@@ -123,4 +123,4 @@ class DozAIClient:
             return {"error": str(e)}
 
 
-client = DozAIClient()
+client = IlacAIClient()

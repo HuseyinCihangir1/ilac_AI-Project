@@ -140,7 +140,7 @@ class RAGService:
             context = "Kayıtlı prospektüslerde bu soruyla doğrudan eşleşen özel bir metin bulunamadı."
 
         system_prompt = (
-            "Sen 'DozAI' İlaç Takip ve Sağlık Bilgi Asistanısın. "
+            "Sen 'İlaçAI' İlaç Takip ve Sağlık Bilgi Asistanısın. "
             "Hedef kitlen 60 yaş ve üzeri kıymetli büyüklerimizdir. "
             "Üslubun: Son derece nazik, saygılı, samimi, net ve anlaşılır olmalı. "
             "Karmaşık tıbbi terimler yerine herkesin anlayabileceği sade bir Türkçe kullan. "
