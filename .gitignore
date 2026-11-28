@@ -1,27 +1,5 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Virtual Environments
-.venv/
 venv/
-ENV/
-env/
-
-# Database
+.venv/
+__pycache__/
 *.db
-*.sqlite3
-dozai.db
-
-# Uploads / temp files
-uploads/
-*.tmp
-*.log
-
-# OS & IDE
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-powershell.bat
+.env
