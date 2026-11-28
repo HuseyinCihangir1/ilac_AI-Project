@@ -29,8 +29,7 @@
 
 ```
 ilac_AI/
-├── baslat.py                 # ⭐ Tek komutla hem API'yi hem Arayüzü başlatan dosya
-├── baslat.bat                # Windows için çift tıklamalı başlatıcı
+├── baslat.py                 # ⭐ Tek komutla hem API'yi hem Web Arayüzünü başlatan ana dosya
 ├── backend/                  # FastAPI REST API ve İş Mantığı
 │   ├── config.py             # Veritabanı (ilacai.db) ve Ollama ayarları
 │   ├── database.py           # SQLite SQLAlchemy motoru ve oturum yönetimi
@@ -62,12 +61,11 @@ ilac_AI/
 
 Projeyi çalıştırmanın **en kolay 2 yolu** vardır:
 
-### 🌟 Yöntem 1 (Önerilen - Tek Komutla Çalıştırma):
+### 🌟 Tek Komutla Çalıştırma (Önerilen):
 Terminalde doğrudan şunu yazmanız yeterlidir:
 ```bash
 python baslat.py
 ```
-*(Windows'ta isterseniz doğrudan `baslat.bat` dosyasına çift tıklayabilirsiniz.)*
 
 Bu komut:
 1. Arka planda **FastAPI API** sunucusunu (`http://localhost:8000`) ayağa kaldırır.
