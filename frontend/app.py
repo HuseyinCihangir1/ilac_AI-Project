@@ -91,6 +91,7 @@ with st.expander("ℹ️ Sistem Durumu & Bağlantılar", expanded=False):
         else:
             st.markdown("<span class='status-pill status-offline'>🟡 Ollama: Yerel Mod</span>", unsafe_allow_html=True)
     st.caption("Yapay Zeka Modelleri: Görsel için `moondream`, Akıllı Asistan için `qwen2.5:1.5b` kullanılmaktadır.")
+    st.info("📱 **Mobil Uygulama (Android):** Telefonunuzdan `http://10.8.23.157:8000/apk` adresine giderek güncel uygulamayı doğrudan indirebilirsiniz.")
 
 # ============================================================================
 # Main Navigation Tabs (Large, Senior-friendly)

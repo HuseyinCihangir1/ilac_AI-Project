@@ -180,7 +180,7 @@ class MainActivity : AppCompatActivity() {
                 val url = URL(urlString)
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = method.uppercase()
-                conn.connectTimeout = 6000
+                conn.connectTimeout = 3000
                 conn.readTimeout = 25000
                 if (!contentType.isNullOrEmpty()) {
                     conn.setRequestProperty("Content-Type", contentType)

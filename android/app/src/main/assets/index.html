@@ -521,11 +521,11 @@
     </div>
 
     <script>
-        // API Base URL Candidates
+        // API Base URL Candidates (Wi-Fi IP first for wireless testing)
         const DEFAULT_URLS = [
+            "http://10.8.23.157:8000",
             "http://127.0.0.1:8000",
             "http://localhost:8000",
-            "http://10.8.23.157:8000",
             "http://10.0.2.2:8000"
         ];
         let API_BASE = localStorage.getItem("ilacai_api_url") || DEFAULT_URLS[0];
@@ -582,35 +582,47 @@
             detectAndConnectBackend();
         };
 
-        async function detectAndConnectBackend() {
-            updateStatus(false, "Bağlanıyor...");
-            const candidates = [API_BASE, ...DEFAULT_URLS.filter(u => u !== API_BASE)];
-            for (const url of candidates) {
+        async function checkUrlHealth(url) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2000);
+                const res = await fetch(`${url}/api/health`, { method: "GET", signal: controller.signal });
+                clearTimeout(timer);
+                if (res.ok) return url;
+            } catch(e) {}
+
+            if (window.Android && window.Android.nativeFetch) {
                 try {
-                    let ok = false;
-                    try {
-                        const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(2000) });
-                        if (res.ok) ok = true;
-                    } catch(e) {
-                        if (window.Android && window.Android.nativeFetch) {
-                            const nativeRes = JSON.parse(window.Android.nativeFetch("GET", `${url}/api/health`, null, null));
-                            if (nativeRes.ok) ok = true;
-                        }
-                    }
-                    if (ok) {
-                        API_BASE = url;
-                        localStorage.setItem("ilacai_api_url", url);
-                        const label = url.includes("10.8.") ? "Wi-Fi Bağlı" : "USB Bağlı";
-                        updateStatus(true, label);
-                        document.getElementById("serverUrlInput").value = url;
-                        loadTodayDoses();
-                        loadAllMeds();
-                        return;
-                    }
+                    const raw = window.Android.nativeFetch("GET", `${url}/api/health`, null, null);
+                    const parsed = JSON.parse(raw);
+                    if (parsed.ok) return url;
                 } catch(e) {}
             }
-            updateStatus(false, "Sunucuya Ulaşılamadı");
-            loadTodayDosesFromCache();
+            throw new Error("Failed: " + url);
+        }
+
+        async function detectAndConnectBackend() {
+            updateStatus(false, "Bağlanıyor...");
+            const candidates = [
+                API_BASE,
+                "http://10.8.23.157:8000",
+                "http://127.0.0.1:8000",
+                "http://localhost:8000"
+            ].filter((v, i, a) => a.indexOf(v) === i && v);
+
+            try {
+                const winner = await Promise.any(candidates.map(u => checkUrlHealth(u)));
+                API_BASE = winner;
+                localStorage.setItem("ilacai_api_url", winner);
+                const label = winner.includes("10.8.") ? "Wi-Fi Bağlı" : "USB Bağlı";
+                updateStatus(true, label);
+                document.getElementById("serverUrlInput").value = winner;
+                loadTodayDoses();
+                loadAllMeds();
+            } catch (err) {
+                updateStatus(false, "Sunucuya Ulaşılamadı");
+                loadTodayDosesFromCache();
+            }
         }
 
         function updateStatus(online, text) {

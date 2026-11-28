@@ -10,6 +10,7 @@ import logging
 from datetime import datetime, date
 from typing import List, Optional
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
@@ -61,6 +62,16 @@ async def add_cors_headers(request, call_next):
     response.headers["Access-Control-Allow-Methods"] = "*"
     response.headers["Access-Control-Allow-Headers"] = "*"
     return response
+
+
+@app.get("/apk")
+@app.get("/download")
+async def download_apk():
+    """Serves the latest signed release APK directly over Wi-Fi for Android phones."""
+    apk_path = PROJECT_ROOT / "android" / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
+    if apk_path.exists():
+        return FileResponse(apk_path, media_type="application/vnd.android.package-archive", filename="IlacAI.apk")
+    raise HTTPException(status_code=404, detail="APK dosyası bulunamadı.")
 
 
 # Initialize database tables on import
