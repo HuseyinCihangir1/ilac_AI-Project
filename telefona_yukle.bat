@@ -25,7 +25,7 @@ if %ERRORLEVEL% EQU 0 (
     echo.
     echo ✅ UYGULAMA BAŞARIYLA YÜKLENDİ!
     echo Uygulama telefonda başlatılıyor...
-    %ADB% shell am start -n com.ilacai.app.debug/com.ilacai.app.MainActivity
+    %ADB% shell am start -n com.ilacai.app/com.ilacai.app.MainActivity
 ) else (
     echo.
     echo ℹ️ Xiaomi / Redmi Güvenlik Uyarısı:

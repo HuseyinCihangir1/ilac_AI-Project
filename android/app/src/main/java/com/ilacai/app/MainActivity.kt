@@ -22,6 +22,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.io.PrintWriter
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -82,19 +87,22 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Configure WebView
+        // Configure WebView - Crucial: allow cross-origin and file requests without restriction
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
+            allowFileAccessFromFileURLs = true
+            allowUniversalAccessFromFileURLs = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             useWideViewPort = true
             loadWithOverviewMode = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
         }
 
-        // Bridge to native Android (Toast, Vibration)
+        // Bridge to native Android (Toast, Vibration, Native Network Fallback)
         webView.addJavascriptInterface(WebAppInterface(this), "Android")
 
         webView.webViewClient = object : WebViewClient() {
@@ -160,6 +168,94 @@ class MainActivity : AppCompatActivity() {
                     @Suppress("DEPRECATION")
                     it.vibrate(150)
                 }
+            }
+        }
+
+        /**
+         * Native Android HTTP fallback. Completely bypasses WebView CORS and file:// scheme restrictions.
+         */
+        @JavascriptInterface
+        fun nativeFetch(method: String, urlString: String, body: String?, contentType: String?): String {
+            return try {
+                val url = URL(urlString)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = method.uppercase()
+                conn.connectTimeout = 6000
+                conn.readTimeout = 25000
+                if (!contentType.isNullOrEmpty()) {
+                    conn.setRequestProperty("Content-Type", contentType)
+                }
+                if (method.equals("POST", ignoreCase = true) || method.equals("PUT", ignoreCase = true) || method.equals("DELETE", ignoreCase = true)) {
+                    if (!body.isNullOrEmpty()) {
+                        conn.doOutput = true
+                        conn.outputStream.use { os ->
+                            os.write(body.toByteArray(Charsets.UTF_8))
+                        }
+                    }
+                }
+                val statusCode = conn.responseCode
+                val stream = if (statusCode in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
+                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                JSONObject().apply {
+                    put("status", statusCode)
+                    put("ok", statusCode in 200..299)
+                    put("body", responseText)
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().apply {
+                    put("status", 0)
+                    put("ok", false)
+                    put("error", e.message ?: "Ağ bağlantı hatası")
+                }.toString()
+            }
+        }
+
+        /**
+         * Native Multipart Photo Upload fallback.
+         */
+        @JavascriptInterface
+        fun nativeUpload(urlString: String, base64Data: String, filename: String): String {
+            return try {
+                val boundary = "===Boundary" + System.currentTimeMillis() + "==="
+                val lineFeed = "\r\n"
+                val url = URL(urlString)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 8000
+                conn.readTimeout = 60000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+
+                val rawBytes = android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT)
+                val outputStream = conn.outputStream
+                val writer = PrintWriter(OutputStreamWriter(outputStream, "UTF-8"), true)
+
+                writer.append("--").append(boundary).append(lineFeed)
+                writer.append("Content-Disposition: form-data; name=\"file\"; filename=\"").append(filename).append("\"").append(lineFeed)
+                writer.append("Content-Type: image/jpeg").append(lineFeed)
+                writer.append(lineFeed).flush()
+
+                outputStream.write(rawBytes)
+                outputStream.flush()
+
+                writer.append(lineFeed).flush()
+                writer.append("--").append(boundary).append("--").append(lineFeed).flush()
+                writer.close()
+
+                val statusCode = conn.responseCode
+                val stream = if (statusCode in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
+                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                JSONObject().apply {
+                    put("status", statusCode)
+                    put("ok", statusCode in 200..299)
+                    put("body", responseText)
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().apply {
+                    put("status", 0)
+                    put("ok", false)
+                    put("error", e.message ?: "Fotoğraf yükleme hatası")
+                }.toString()
             }
         }
     }

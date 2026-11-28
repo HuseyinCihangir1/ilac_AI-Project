@@ -505,11 +505,15 @@
         <div class="modal-box">
             <h3 style="font-size: 1.4rem; margin-bottom: 10px;">⚙️ API Sunucu Ayarı</h3>
             <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 12px;">
-                USB kablosu ile bağlıyken <b>http://localhost:8000</b> çalışır. Wi-Fi üzerinden ise PC'nizin IP adresini (örn: 10.8.23.157:8000) yazabilirsiniz.
+                USB kablosu ile bağlıyken <b>http://127.0.0.1:8000</b> çalışır. Wi-Fi üzerinden ise PC'nizin IP adresini (10.8.23.157:8000) seçebilirsiniz.
             </p>
+            <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" onclick="selectServerPreset('http://127.0.0.1:8000')" style="min-height:42px; font-size:0.95rem; padding:6px 12px; margin:0; flex:1;">🔌 USB (127.0.0.1)</button>
+                <button type="button" class="btn btn-primary" onclick="selectServerPreset('http://10.8.23.157:8000')" style="min-height:42px; font-size:0.95rem; padding:6px 12px; margin:0; flex:1; background:#0284c7;">📶 Wi-Fi (10.8.23.157)</button>
+            </div>
             <div class="form-group">
-                <label for="serverUrlInput">FastAPI Adresi:</label>
-                <input type="text" id="serverUrlInput" class="form-control" value="http://localhost:8000">
+                <label for="serverUrlInput">Manuel FastAPI Adresi:</label>
+                <input type="text" id="serverUrlInput" class="form-control" value="http://127.0.0.1:8000">
             </div>
             <button class="btn btn-primary" onclick="saveServerUrl()">💾 Kaydet ve Yeniden Bağlan</button>
             <button class="btn btn-undo" onclick="closeSettingsModal()">Kapat</button>
@@ -517,8 +521,9 @@
     </div>
 
     <script>
-        // API Base URL Detection
+        // API Base URL Candidates
         const DEFAULT_URLS = [
+            "http://127.0.0.1:8000",
             "http://localhost:8000",
             "http://10.8.23.157:8000",
             "http://10.0.2.2:8000"
@@ -531,6 +536,46 @@
         const now = new Date();
         document.getElementById("currentDateStr").innerText = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}, ${days[now.getDay()]}`;
 
+        // Unified API Request: Standard Fetch with Native Android Bridge Fallback
+        async function apiRequest(endpoint, method = "GET", bodyData = null, timeoutMs = 8000) {
+            const url = `${API_BASE}${endpoint}`;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+            try {
+                const fetchOpts = {
+                    method: method,
+                    signal: controller.signal,
+                    headers: {}
+                };
+                if (bodyData) {
+                    fetchOpts.headers["Content-Type"] = "application/json";
+                    fetchOpts.body = typeof bodyData === "string" ? bodyData : JSON.stringify(bodyData);
+                }
+                const res = await fetch(url, fetchOpts);
+                clearTimeout(timer);
+                const json = await res.json().catch(() => ({}));
+                return { ok: res.ok, status: res.status, data: json };
+            } catch (err) {
+                clearTimeout(timer);
+                // Fallback to Native Android HTTP Client if available
+                if (window.Android && window.Android.nativeFetch) {
+                    try {
+                        const bodyStr = bodyData ? (typeof bodyData === "string" ? bodyData : JSON.stringify(bodyData)) : null;
+                        const contentType = bodyData ? "application/json" : null;
+                        const nativeRaw = window.Android.nativeFetch(method, url, bodyStr, contentType);
+                        const parsed = JSON.parse(nativeRaw);
+                        let jsonData = {};
+                        try { jsonData = JSON.parse(parsed.body); } catch(e) {}
+                        return { ok: parsed.ok, status: parsed.status, data: jsonData };
+                    } catch (nativeErr) {
+                        console.error("Native fetch also failed:", nativeErr);
+                    }
+                }
+                throw err;
+            }
+        }
+
         // Initialize App
         window.onload = function() {
             document.getElementById("serverUrlInput").value = API_BASE;
@@ -539,18 +584,30 @@
 
         async function detectAndConnectBackend() {
             updateStatus(false, "Bağlanıyor...");
-            for (const url of [API_BASE, ...DEFAULT_URLS]) {
+            const candidates = [API_BASE, ...DEFAULT_URLS.filter(u => u !== API_BASE)];
+            for (const url of candidates) {
                 try {
-                    const res = await fetch(`${url}/api/health`, { method: "GET", signal: AbortSignal.timeout(2000) });
-                    if (res.ok) {
+                    let ok = false;
+                    try {
+                        const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(2000) });
+                        if (res.ok) ok = true;
+                    } catch(e) {
+                        if (window.Android && window.Android.nativeFetch) {
+                            const nativeRes = JSON.parse(window.Android.nativeFetch("GET", `${url}/api/health`, null, null));
+                            if (nativeRes.ok) ok = true;
+                        }
+                    }
+                    if (ok) {
                         API_BASE = url;
                         localStorage.setItem("ilacai_api_url", url);
-                        updateStatus(true, "FastAPI Bağlı");
+                        const label = url.includes("10.8.") ? "Wi-Fi Bağlı" : "USB Bağlı";
+                        updateStatus(true, label);
+                        document.getElementById("serverUrlInput").value = url;
                         loadTodayDoses();
                         loadAllMeds();
                         return;
                     }
-                } catch (e) {}
+                } catch(e) {}
             }
             updateStatus(false, "Sunucuya Ulaşılamadı");
             loadTodayDosesFromCache();
@@ -569,6 +626,10 @@
         function closeSettingsModal() {
             document.getElementById("settingsModal").classList.remove("active");
         }
+        function selectServerPreset(url) {
+            document.getElementById("serverUrlInput").value = url;
+            saveServerUrl();
+        }
         function saveServerUrl() {
             const val = document.getElementById("serverUrlInput").value.trim().replace(/\/$/, "");
             if (val) {
@@ -584,20 +645,23 @@
             document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
             document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
             document.getElementById(tabId).classList.add("active");
-            el.classList.add("active");
+            if (el) el.classList.add("active");
             if (tabId === "tab-today") loadTodayDoses();
             if (tabId === "tab-meds") loadAllMeds();
         }
 
         // Load Today's Doses
         async function loadTodayDoses() {
-            const container = document.getElementById("dosesContainer");
             try {
-                const res = await fetch(`${API_BASE}/api/doses/today`, { signal: AbortSignal.timeout(4000) });
-                if (!res.ok) throw new Error("API Hatası");
-                const doses = await res.json();
-                localStorage.setItem("cached_today_doses", JSON.stringify(doses));
-                renderDoses(doses);
+                const res = await apiRequest("/api/doses/today", "GET");
+                if (res.ok) {
+                    const doses = res.data;
+                    localStorage.setItem("cached_today_doses", JSON.stringify(doses));
+                    renderDoses(doses);
+                    updateStatus(true, API_BASE.includes("10.8.") ? "Wi-Fi Bağlı" : "USB Bağlı");
+                } else {
+                    loadTodayDosesFromCache();
+                }
             } catch (err) {
                 loadTodayDosesFromCache();
             }
@@ -613,9 +677,15 @@
             }
             document.getElementById("dosesContainer").innerHTML = `
                 <div style="background:#fee2e2; border:2px solid #ef4444; border-radius:16px; padding:20px; text-align:center;">
-                    <div style="font-weight:800; color:#991b1b; font-size:1.2rem;">⚠️ API Sunucusuna Bağlanılamadı</div>
-                    <p style="margin-top:6px; font-size:1rem; color:#7f1d1d;">Lütfen bilgisayarda FastAPI'nin çalıştığından emin olunuz.</p>
-                    <button class="btn btn-primary" onclick="detectAndConnectBackend()" style="margin-top:14px; min-height:48px;">Yeniden Dene</button>
+                    <div style="font-weight:800; color:#991b1b; font-size:1.25rem;">⚠️ API Sunucusuna Bağlanılamadı</div>
+                    <p style="margin-top:8px; font-size:1rem; color:#7f1d1d;">
+                        Bilgisayarda <b>baslat.bat</b> çalıştığından emin olunuz.
+                    </p>
+                    <div style="margin-top:12px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="selectServerPreset('http://127.0.0.1:8000')" style="min-height:42px; font-size:1rem; padding:6px 14px; width:auto;">🔌 USB Kablo (127.0.0.1)</button>
+                        <button class="btn btn-primary" onclick="selectServerPreset('http://10.8.23.157:8000')" style="min-height:42px; font-size:1rem; padding:6px 14px; width:auto; background:#0284c7;">📶 Wi-Fi (10.8.23.157)</button>
+                    </div>
+                    <button class="btn btn-undo" onclick="openSettingsModal()" style="margin-top:10px; font-size:0.95rem;">⚙️ Özel Sunucu Adresi Gir</button>
                 </div>
             `;
         }
@@ -681,7 +751,7 @@
                 barEl.style.width = "0%";
             } else {
                 const pct = Math.round((taken / total) * 100);
-                sumEl.innerHTML = taken === total ? "🎉 Harika! Bugünün Tüm Dozları Alındı!" : `Bugün: <b>${total}</b> dozun <b>${taken}</b> tanesi alındı (${pct}%)`;
+                sumEl.innerHTML = taken === total ? "🎉 Harika! Bugünün Tüm Dozları Alındı!" : `Bugün: <b>${total}</b> dozun <b>${taken}</b> tanesi alındı (%${pct})`;
                 barEl.style.width = `${pct}%`;
             }
         }
@@ -690,7 +760,7 @@
         async function takeDose(doseId, medName) {
             try {
                 if (window.Android && window.Android.vibrate) window.Android.vibrate();
-                const res = await fetch(`${API_BASE}/api/doses/${doseId}/take`, { method: "POST" });
+                const res = await apiRequest(`/api/doses/${doseId}/take`, "POST");
                 if (res.ok) {
                     if (window.Android && window.Android.showToast) {
                         window.Android.showToast(`Şifa olsun! ${medName} alındı olarak kaydedildi.`);
@@ -700,13 +770,13 @@
                     alert("Doz kaydedilemedi.");
                 }
             } catch(e) {
-                alert("Bağlantı hatası: " + e.message);
+                alert("Bağlantı hatası: " + (e.message || "Sunucuya ulaşılamadı"));
             }
         }
 
         async function undoDose(doseId) {
             try {
-                await fetch(`${API_BASE}/api/doses/${doseId}/undo`, { method: "POST" });
+                await apiRequest(`/api/doses/${doseId}/undo`, "POST");
                 loadTodayDoses();
             } catch(e) {}
         }
@@ -719,27 +789,63 @@
             const st = document.getElementById("photoStatus");
             st.innerText = "🤖 Görsel analiz ediliyor (moondream)... Lütfen bekleyiniz.";
 
-            const formData = new FormData();
-            formData.append("file", file);
+            let visionData = null;
 
+            // 1. Try standard FormData fetch
             try {
+                const formData = new FormData();
+                formData.append("file", file);
                 const res = await fetch(`${API_BASE}/api/medications/extract-info`, {
                     method: "POST",
                     body: formData
                 });
                 if (res.ok) {
-                    const data = await res.json();
-                    if (data.name) document.getElementById("medName").value = data.name;
-                    if (data.dosage) document.getElementById("medDosage").value = data.dosage;
-                    if (data.category) document.getElementById("medCategory").value = data.category;
-                    if (data.instructions) document.getElementById("medInstructions").value = data.instructions;
-                    st.innerText = "🎉 Bilgiler kutudan okundu ve forma dolduruldu!";
-                } else {
-                    st.innerText = "Görsel okunamadı, bilgileri elle yazabilirsiniz.";
+                    visionData = await res.json();
                 }
-            } catch (err) {
-                st.innerText = "Hata: " + err.message;
+            } catch (fetchErr) {
+                console.log("Standard fetch failed, trying native upload:", fetchErr);
             }
+
+            // 2. Fallback to native Base64 upload if needed
+            if (!visionData && window.Android && window.Android.nativeUpload) {
+                try {
+                    const base64Data = await fileToBase64(file);
+                    const pureBase64 = base64Data.split(",")[1] || base64Data;
+                    const nativeResStr = window.Android.nativeUpload(
+                        `${API_BASE}/api/medications/extract-info`,
+                        pureBase64,
+                        file.name || "med_photo.jpg"
+                    );
+                    const parsed = JSON.parse(nativeResStr);
+                    if (parsed.ok) {
+                        visionData = JSON.parse(parsed.body);
+                    }
+                } catch (nativeErr) {
+                    console.error("Native upload failed:", nativeErr);
+                }
+            }
+
+            if (visionData) {
+                if (visionData.name) document.getElementById("medName").value = visionData.name;
+                if (visionData.dosage) document.getElementById("medDosage").value = visionData.dosage;
+                if (visionData.category) document.getElementById("medCategory").value = visionData.category;
+                if (visionData.instructions) document.getElementById("medInstructions").value = visionData.instructions;
+                st.innerText = "🎉 Bilgiler kutudan başarıyla okundu!";
+                if (window.Android && window.Android.showToast) {
+                    window.Android.showToast("İlaç bilgileri kutudan okundu!");
+                }
+            } else {
+                st.innerText = "Görsel okunamadı, bilgileri elle yazabilirsiniz.";
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = err => reject(err);
+                reader.readAsDataURL(file);
+            });
         }
 
         // Save Medication
@@ -755,22 +861,21 @@
             };
 
             try {
-                const res = await fetch(`${API_BASE}/api/medications`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
+                const res = await apiRequest("/api/medications", "POST", payload);
                 if (res.ok) {
-                    if (window.Android && window.Android.showToast) window.Android.showToast(`${payload.name} başarıyla kaydedildi!`);
-                    else alert("✅ İlaç başarıyla kaydedildi!");
+                    if (window.Android && window.Android.showToast) {
+                        window.Android.showToast(`${payload.name} başarıyla kaydedildi!`);
+                    } else {
+                        alert("✅ İlaç başarıyla kaydedildi!");
+                    }
                     document.getElementById("addMedForm").reset();
                     document.getElementById("photoStatus").innerText = "";
                     switchTab('tab-today', document.querySelector(".nav-item"));
                 } else {
-                    alert("Kayıt başarısız oldu.");
+                    alert("Kayıt başarısız oldu. Lütfen alanları kontrol ediniz.");
                 }
             } catch (err) {
-                alert("Bağlantı hatası: " + err.message);
+                alert("Bağlantı hatası: " + (err.message || "Sunucuya bağlanılamadı"));
             }
         }
 
@@ -792,16 +897,12 @@
             window.scrollTo(0, document.body.scrollHeight);
 
             try {
-                const res = await fetch(`${API_BASE}/api/rag/ask`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ question: q })
-                });
+                const res = await apiRequest("/api/rag/ask", "POST", { question: q }, 25000);
                 const loadEl = document.getElementById("loadingAi");
                 if (loadEl) loadEl.remove();
 
                 if (res.ok) {
-                    const data = await res.json();
+                    const data = res.data;
                     let sourcesHtml = "";
                     if (data.sources && data.sources.length) {
                         sourcesHtml = `<div style="font-size:0.85rem; color:#64748b; margin-top:8px;">📚 Kaynak: ${data.sources.join(', ')}</div>`;
@@ -818,7 +919,7 @@
             } catch(e) {
                 const loadEl = document.getElementById("loadingAi");
                 if (loadEl) loadEl.remove();
-                chatBox.innerHTML += `<div class="chat-bubble-ai">⚠️ Bağlantı hatası: ${e.message}</div>`;
+                chatBox.innerHTML += `<div class="chat-bubble-ai">⚠️ Bağlantı hatası: ${e.message || "Sunucuya ulaşılamadı"}</div>`;
             }
             window.scrollTo(0, document.body.scrollHeight);
         }
@@ -827,10 +928,10 @@
         async function loadAllMeds() {
             const list = document.getElementById("allMedsList");
             try {
-                const res = await fetch(`${API_BASE}/api/medications`);
+                const res = await apiRequest("/api/medications", "GET");
                 if (!res.ok) throw new Error();
-                const meds = await res.json();
-                if (meds.length === 0) {
+                const meds = res.data;
+                if (!meds || meds.length === 0) {
                     list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
                     return;
                 }
@@ -855,7 +956,7 @@
         async function deleteMed(id, name) {
             if (confirm(`${name} ilacını silmek istediğinize emin misiniz?`)) {
                 try {
-                    await fetch(`${API_BASE}/api/medications/${id}`, { method: "DELETE" });
+                    await apiRequest(`/api/medications/${id}`, "DELETE");
                     loadAllMeds();
                 } catch(e) {}
             }

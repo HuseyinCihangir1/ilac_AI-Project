@@ -28,7 +28,7 @@ if res_install.stderr:
 if "Success" in res_install.stdout:
     print("\n🎉 TEBRİKLER! İlaçAI uygulamanız başarıyla telefonunuza yüklendi!")
     print("🚀 Uygulama telefonda başlatılıyor...")
-    subprocess.run([ADB, "shell", "am", "start", "-n", "com.ilacai.app.debug/com.ilacai.app.MainActivity"], check=False)
+    subprocess.run([ADB, "shell", "am", "start", "-n", "com.ilacai.app/com.ilacai.app.MainActivity"], check=False)
 else:
     print("\nℹ️ Xiaomi/Redmi Güvenlik Notu:")
     print("1. Telefonunuzun ekranında 'USB üzerinden yüklensin mi?' uyarısı çıkarsa 'Yükle'ye basınız.")
