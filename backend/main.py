@@ -1,7 +1,14 @@
+import sys
+from pathlib import Path
+
+# Ensure project root is always in sys.path before any local imports
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import logging
 from datetime import datetime, date
 from typing import List, Optional
-from pathlib import Path
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
