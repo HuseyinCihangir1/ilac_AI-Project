@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -26,7 +28,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.json.JSONObject
 import java.io.OutputStreamWriter
 import java.io.PrintWriter
@@ -41,7 +42,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var webView: WebView
-    private lateinit var swipeRefresh: SwipeRefreshLayout
     private var uploadMessage: ValueCallback<Array<Uri>>? = null
 
     // Modern Android ActivityResultLauncher for File & Camera Chooser
@@ -85,20 +85,17 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Enable Hardware Acceleration for 0ms ultra-smooth rendering & touch responsiveness
-        window.setFlags(
-            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        )
-
         setContentView(R.layout.activity_main)
 
         createNotificationChannel()
 
         webView = findViewById(R.id.webView)
-        webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
-        swipeRefresh = findViewById(R.id.swipeRefresh)
+
+        // Make sure WebView is directly focused and handles all touch inputs instantly
+        webView.isClickable = true
+        webView.isFocusable = true
+        webView.isFocusableInTouchMode = true
+        webView.requestFocus()
 
         // Request camera and notification permissions
         checkPermissions()
@@ -115,7 +112,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Configure WebView - Crucial: allow cross-origin and file requests without restriction
+        // Configure WebView settings for 0ms maximum responsiveness
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -125,9 +122,13 @@ class MainActivity : AppCompatActivity() {
             allowFileAccessFromFileURLs = true
             allowUniversalAccessFromFileURLs = true
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            useWideViewPort = true
-            loadWithOverviewMode = true
-            cacheMode = WebSettings.LOAD_NO_CACHE
+            useWideViewPort = false
+            loadWithOverviewMode = false
+            cacheMode = WebSettings.LOAD_DEFAULT
+            mediaPlaybackRequiresUserGesture = false
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
         }
 
         // Bridge to native Android (Toast, Vibration, Native Network Fallback)
@@ -136,11 +137,15 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                swipeRefresh.isRefreshing = false
             }
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                Log.d("WebViewConsole", "${consoleMessage?.message()} [line: ${consoleMessage?.lineNumber()}]")
+                return true
+            }
+
             override fun onShowFileChooser(
                 mWebView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
@@ -163,11 +168,6 @@ class MainActivity : AppCompatActivity() {
                     false
                 }
             }
-        }
-
-        // Pull to refresh today's doses
-        swipeRefresh.setOnRefreshListener {
-            webView.reload()
         }
 
         // Load Senior-friendly Mobile Web App from Assets
@@ -332,66 +332,65 @@ class MainActivity : AppCompatActivity() {
                 }
                 val statusCode = conn.responseCode
                 val stream = if (statusCode in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
-                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
-                JSONObject().apply {
-                    put("status", statusCode)
+                val responseText = stream.bufferedReader().use { it.readText() }
+                val result = JSONObject().apply {
                     put("ok", statusCode in 200..299)
+                    put("status", statusCode)
                     put("body", responseText)
-                }.toString()
+                }
+                result.toString()
             } catch (e: Exception) {
-                JSONObject().apply {
-                    put("status", 0)
+                val errorResult = JSONObject().apply {
                     put("ok", false)
-                    put("error", e.message ?: "Ağ bağlantı hatası")
-                }.toString()
+                    put("status", 0)
+                    put("error", e.message ?: "Native network error")
+                }
+                errorResult.toString()
             }
         }
 
         /**
-         * Native Multipart Photo Upload fallback.
+         * Multipart file upload for image recognition OCR
          */
         @JavascriptInterface
-        fun nativeUpload(urlString: String, base64Data: String, filename: String): String {
+        fun nativeUpload(urlString: String, base64Data: String, fileName: String): String {
             return try {
-                val boundary = "===Boundary" + System.currentTimeMillis() + "==="
-                val lineFeed = "\r\n"
+                val boundary = "==Boundary_${System.currentTimeMillis()}=="
                 val url = URL(urlString)
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
-                conn.connectTimeout = 8000
-                conn.readTimeout = 60000
                 conn.doOutput = true
+                conn.connectTimeout = 5000
+                conn.readTimeout = 40000
                 conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
 
-                val rawBytes = android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT)
-                val outputStream = conn.outputStream
-                val writer = PrintWriter(OutputStreamWriter(outputStream, "UTF-8"), true)
-
-                writer.append("--").append(boundary).append(lineFeed)
-                writer.append("Content-Disposition: form-data; name=\"file\"; filename=\"").append(filename).append("\"").append(lineFeed)
-                writer.append("Content-Type: image/jpeg").append(lineFeed)
-                writer.append(lineFeed).flush()
-
-                outputStream.write(rawBytes)
-                outputStream.flush()
-
-                writer.append(lineFeed).flush()
-                writer.append("--").append(boundary).append("--").append(lineFeed).flush()
-                writer.close()
+                val imageBytes = android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT)
+                conn.outputStream.use { os ->
+                    PrintWriter(OutputStreamWriter(os, "UTF-8"), true).use { writer ->
+                        writer.append("--$boundary").append("\r\n")
+                        writer.append("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"").append("\r\n")
+                        writer.append("Content-Type: image/jpeg").append("\r\n")
+                        writer.append("\r\n").flush()
+                        os.write(imageBytes)
+                        os.flush()
+                        writer.append("\r\n").flush()
+                        writer.append("--$boundary--").append("\r\n").flush()
+                    }
+                }
 
                 val statusCode = conn.responseCode
                 val stream = if (statusCode in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
-                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                val responseText = stream.bufferedReader().use { it.readText() }
                 JSONObject().apply {
-                    put("status", statusCode)
                     put("ok", statusCode in 200..299)
+                    put("status", statusCode)
                     put("body", responseText)
                 }.toString()
             } catch (e: Exception) {
                 JSONObject().apply {
-                    put("status", 0)
                     put("ok", false)
-                    put("error", e.message ?: "Fotoğraf yükleme hatası")
+                    put("status", 0)
+                    put("error", e.message ?: "Upload failed")
                 }.toString()
             }
         }
