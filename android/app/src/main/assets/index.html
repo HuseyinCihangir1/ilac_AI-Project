@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DozAI - Akıllı İlaç Takip Asistanı</title>
+    <title>İlaçAI - Akıllı İlaç Takip Asistanı</title>
     <style>
         :root {
             /* Aydınlık Tema */
@@ -70,7 +70,7 @@
         }
 
         /* ========================================================================== */
-        /* HEADER (Kompakt, Sol: Mod Seçici, Orta: DozAI & Saat, Sağ: Profil/Ayar)   */
+        /* HEADER (Kompakt, Sol: Mod Seçici, Orta: İlaçAI & Saat, Sağ: Profil/Ayar)   */
         /* ========================================================================== */
         header {
             background: linear-gradient(135deg, #15803d, #16a34a);
@@ -746,7 +746,7 @@
 
     <!-- ========================================================================== -->
     <!-- HEADER                                                                     -->
-    <!-- Sol: Mod: [Simge], Orta: DozAI & Saat, Sağ: Profil & Ayarlar              -->
+    <!-- Sol: Mod: [Simge], Orta: İlaçAI & Saat, Sağ: Profil & Ayarlar              -->
     <!-- ========================================================================== -->
     <header>
         <div class="header-main-row">
@@ -757,9 +757,9 @@
                 <span style="font-size:0.65rem; opacity:0.8;">▾</span>
             </div>
 
-            <!-- ORTA: DOZAI MARKA & CANLI SAAT (SANİYESİZ) -->
+            <!-- ORTA: ILACAI MARKA & CANLI SAAT (SANİYESİZ) -->
             <div class="header-brand">
-                <h1>🌿 DozAI</h1>
+                <h1>🌿 İlaçAI</h1>
                 <div class="header-datetime-row">
                     <span id="currentDateStr">29 Kasım</span>
                     <span>•</span>
@@ -1066,14 +1066,14 @@
     <!-- ========================================================================== -->
     <script>
         // ======================================================================
-        // 1. DOZAI LOCAL DATABASE SERVICE (Offline-First, Sıfır Gecikme)
+        // 1. ILACAI LOCAL DATABASE SERVICE (Offline-First, Sıfır Gecikme)
         // ======================================================================
-        const DozAIDatabase = {
+        const IlacAIDatabase = {
             KEYS: {
-                MEDS: "dozai_medications",
-                DOSES: "dozai_daily_doses",
-                PROFILE: "dozai_user_profile",
-                THEME: "dozai_theme"
+                MEDS: "ilacai_medications",
+                DOSES: "ilacai_daily_doses",
+                PROFILE: "ilacai_user_profile",
+                THEME: "ilacai_theme"
             },
 
             // İlk kurulum varsayılan ilaçları
@@ -1161,7 +1161,7 @@
         // ======================================================================
         const AuthService = {
             getCurrentUser() {
-                return DozAIDatabase.getProfile();
+                return IlacAIDatabase.getProfile();
             },
 
             isGuest() {
@@ -1177,7 +1177,7 @@
                     is_guest: false,
                     updated_at: new Date().toISOString()
                 };
-                DozAIDatabase.saveProfile(profile);
+                IlacAIDatabase.saveProfile(profile);
                 return profile;
             },
 
@@ -1188,7 +1188,7 @@
                     name: "Misafir",
                     is_guest: true
                 };
-                DozAIDatabase.saveProfile(guestProfile);
+                IlacAIDatabase.saveProfile(guestProfile);
                 return guestProfile;
             }
         };
@@ -1275,7 +1275,7 @@
         // 6. TEMA YÖNETİMİ (Koyu / Açık Mod)
         // ======================================================================
         function initTheme() {
-            const savedTheme = localStorage.getItem(DozAIDatabase.KEYS.THEME) || "light";
+            const savedTheme = localStorage.getItem(IlacAIDatabase.KEYS.THEME) || "light";
             if (savedTheme === "dark") {
                 document.body.classList.add("dark-mode");
                 updateThemeUI(true);
@@ -1287,7 +1287,7 @@
 
         function toggleDarkMode() {
             const isDark = document.body.classList.toggle("dark-mode");
-            localStorage.setItem(DozAIDatabase.KEYS.THEME, isDark ? "dark" : "light");
+            localStorage.setItem(IlacAIDatabase.KEYS.THEME, isDark ? "dark" : "light");
             updateThemeUI(isDark);
             showFastToast(isDark ? "🌙 Gece modu aktif edildi" : "☀️ Açık tema aktif edildi");
         }
@@ -1331,7 +1331,7 @@
             const currentHourMin = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
             const todayDateKey = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
             
-            const doses = DozAIDatabase.getTodayDoses();
+            const doses = IlacAIDatabase.getTodayDoses();
             doses.forEach(dose => {
                 if (dose.status !== "ALINDI" && dose.scheduled_time === currentHourMin) {
                     const alertKey = `${todayDateKey}_${dose.dose_id}_${dose.scheduled_time}`;
@@ -1360,7 +1360,7 @@
         function testNotificationBridge() {
             if (window.Android && window.Android.triggerNotification) {
                 window.Android.triggerNotification(
-                    "💊 DozAI Hatırlatma Testi",
+                    "💊 İlaçAI Hatırlatma Testi",
                     "3 saniye yüksek titreşim ve yukarıdan kalıcı bildirim başarıyla tetiklendi."
                 );
                 showFastToast("3 saniye titreşim ve kalıcı bildirim gönderildi!");
@@ -1378,7 +1378,7 @@
         function renderTodayDoses() {
             const container = document.getElementById("dosesContainer");
             if (!container) return;
-            const doses = DozAIDatabase.getTodayDoses();
+            const doses = IlacAIDatabase.getTodayDoses();
 
             const total = doses.length;
             const taken = doses.filter(d => d.status === "ALINDI").length;
@@ -1453,7 +1453,7 @@
             showFastToast(`Şifa olsun! ${medName} alındı.`);
 
             const timeNow = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-            const doses = DozAIDatabase.updateDoseStatus(doseId, "ALINDI", timeNow);
+            const doses = IlacAIDatabase.updateDoseStatus(doseId, "ALINDI", timeNow);
             updateProgressBar(doses.filter(d => d.status === "ALINDI").length, doses.length);
 
             // Arka planda sessiz eşitleme (UI asla beklemez)
@@ -1488,7 +1488,7 @@
 
             showFastToast("Doz durumu geri alındı.");
 
-            const doses = DozAIDatabase.updateDoseStatus(doseId, "BEKLIYOR", null);
+            const doses = IlacAIDatabase.updateDoseStatus(doseId, "BEKLIYOR", null);
             updateProgressBar(doses.filter(d => d.status === "ALINDI").length, doses.length);
 
             if (isOnline) {
@@ -1627,10 +1627,10 @@
             };
 
             // 1. Yerel veritabanına kaydet
-            DozAIDatabase.saveMedication(payload);
+            IlacAIDatabase.saveMedication(payload);
 
             const timeList = times.split(",").map(t => t.trim()).filter(Boolean);
-            let currentDoses = DozAIDatabase.getTodayDoses();
+            let currentDoses = IlacAIDatabase.getTodayDoses();
             timeList.forEach((t, idx) => {
                 currentDoses.push({
                     dose_id: Date.now() + idx,
@@ -1644,7 +1644,7 @@
                 });
             });
             currentDoses.sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
-            DozAIDatabase.saveDoses(currentDoses);
+            IlacAIDatabase.saveDoses(currentDoses);
 
             // Formu temizle
             document.getElementById("addMedForm").reset();
@@ -1669,7 +1669,7 @@
             const scrollBox = document.getElementById("assistantMedScroll");
             if (!scrollBox) return;
 
-            const meds = DozAIDatabase.getMedications();
+            const meds = IlacAIDatabase.getMedications();
             if (!meds || meds.length === 0) {
                 scrollBox.innerHTML = `<div style="color:var(--text-muted); font-size:0.95rem; padding:8px;">Kayıtlı ilacınız yok. 'İlaç Ekle' sekmesinden ilacınızı ekleyiniz.</div>`;
                 selectedMedForAssistant = null;
@@ -1695,7 +1695,7 @@
         }
 
         function selectMedForAssistant(medId) {
-            const meds = DozAIDatabase.getMedications();
+            const meds = IlacAIDatabase.getMedications();
             const found = meds.find(m => m.id === medId);
             if (found) {
                 selectedMedForAssistant = found;
@@ -1711,7 +1711,7 @@
                 return;
             }
             const medName = selectedMedForAssistant.name;
-            const cacheKey = `dozai_prospektus_${medName.toLowerCase()}`;
+            const cacheKey = `ilacai_prospektus_${medName.toLowerCase()}`;
 
             // 1. Önbellekte varsa ANINDA (0ms) kitabı aç!
             const cachedContent = localStorage.getItem(cacheKey);
@@ -1749,7 +1749,7 @@
                 return;
             }
             const medName = selectedMedForAssistant.name;
-            const cacheKey = `dozai_ozet_${medName.toLowerCase()}`;
+            const cacheKey = `ilacai_ozet_${medName.toLowerCase()}`;
 
             const cachedOzet = localStorage.getItem(cacheKey);
             if (cachedOzet) {
@@ -1801,7 +1801,7 @@ ${d.warnings}
                 return;
             }
             const medName = selectedMedForAssistant.name;
-            const cacheKey = `dozai_facts_${medName.toLowerCase()}`;
+            const cacheKey = `ilacai_facts_${medName.toLowerCase()}`;
 
             const cachedFacts = localStorage.getItem(cacheKey);
             if (cachedFacts) {
@@ -1916,7 +1916,7 @@ ${d.warnings}
 
         function renderAllMedsList() {
             const list = document.getElementById("allMedsList");
-            const meds = DozAIDatabase.getMedications();
+            const meds = IlacAIDatabase.getMedications();
 
             if (!meds || meds.length === 0) {
                 list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
@@ -1939,7 +1939,7 @@ ${d.warnings}
         }
 
         function deleteMedicationEntry(id, name) {
-            DozAIDatabase.deleteMedication(id);
+            IlacAIDatabase.deleteMedication(id);
             renderAllMedsList();
             showFastToast(`${name} silindi.`);
 
