@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val CHANNEL_ID = "ilacai_reminders"
+        const val SILENT_CHANNEL_ID = "ilacai_reminders_silent"
     }
 
     private lateinit var webView: WebView
@@ -186,18 +187,34 @@ class MainActivity : AppCompatActivity() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            // 1. Titreşimli Ana Kanal (2 saniye titreşim)
             val name = "İlaçAI Hatırlatıcıları"
-            val descriptionText = "İlaç alma saati alarmları ve kalıcı kayan bildirimler"
+            val descriptionText = "İlaç alma saati alarmları ve 2 saniye titreşimli bildirimler"
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 3000) // 3 saniye yüksek titreşim
+                vibrationPattern = longArrayOf(0, 2000) // 2 saniye yüksek titreşim
                 setShowBadge(true)
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             }
-            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
+
+            // 2. Sessiz Tekrar Bildirim Kanalı (Gecikme hatırlatmaları için titreşimsiz)
+            val silentChannel = NotificationChannel(
+                SILENT_CHANNEL_ID,
+                "İlaçAI Sessiz Hatırlatıcılar",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Gecikmiş ilaçlar için sessiz kayan bildirimler"
+                enableVibration(false)
+                setSound(null, null)
+                setShowBadge(true)
+                lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+            }
+            notificationManager.createNotificationChannel(silentChannel)
         }
     }
 
@@ -221,24 +238,38 @@ class MainActivity : AppCompatActivity() {
         }
 
         /**
-         * Hatırlatma bildirimi: 3 saniye boyunca yüksek şekilde titrer ve yukarıdan kalıcı bildirim çıkar.
+         * Hatırlatma bildirimi: İlk bildirimde 2 saniye titrer, gecikme tekrarlarında sessiz bildirim verir.
          */
         @JavascriptInterface
         fun triggerNotification(title: String, message: String) {
+            triggerNotificationWithSound(title, message, true)
+        }
+
+        @JavascriptInterface
+        fun triggerSilentNotification(title: String, message: String) {
+            triggerNotificationWithSound(title, message, false)
+        }
+
+        @JavascriptInterface
+        fun triggerNotificationWithSound(title: String, message: String, isVibrate: Boolean) {
             runOnUiThread {
                 try {
-                    // 1. 3 Saniye Yüksek Titreşim (3000 ms)
-                    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                    vibrator?.let {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            it.vibrate(VibrationEffect.createOneShot(3000, 255))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            it.vibrate(3000)
+                    val channelToUse = if (isVibrate) CHANNEL_ID else SILENT_CHANNEL_ID
+
+                    if (isVibrate) {
+                        // Sadece ilk bildirimde 2 Saniye Yüksek Titreşim (2000 ms)
+                        val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                        vibrator?.let {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                it.vibrate(VibrationEffect.createOneShot(2000, 255))
+                            } else {
+                                @Suppress("DEPRECATION")
+                                it.vibrate(2000)
+                            }
                         }
                     }
 
-                    // 2. Yukarıdan Kayan Kalıcı (Ongoing) Bildirim
+                    // Yukarıdan Kayan Kalıcı (Ongoing) Bildirim
                     val intent = Intent(context, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     }
@@ -249,21 +280,24 @@ class MainActivity : AppCompatActivity() {
                         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
                     )
 
-                    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+                    val builder = NotificationCompat.Builder(context, channelToUse)
                         .setSmallIcon(R.drawable.ic_launcher)
                         .setContentTitle(title)
                         .setContentText(message)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-                        .setPriority(NotificationCompat.PRIORITY_MAX)
-                        .setDefaults(NotificationCompat.DEFAULT_ALL)
-                        .setCategory(NotificationCompat.CATEGORY_ALARM)
+                        .setPriority(if (isVibrate) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
                         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                        .setOngoing(true) // Kalıcı Bildirim
+                        .setOngoing(true)
                         .setAutoCancel(true)
                         .setContentIntent(pendingIntent)
 
+                    if (!isVibrate) {
+                        builder.setVibrate(longArrayOf(0))
+                        builder.setSound(null)
+                    }
+
                     val notificationManager = NotificationManagerCompat.from(context)
-                    val notificationId = 1001 // Sabit kalıcı bildirim ID'si veya benzersiz ID
+                    val notificationId = 1001
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                         notificationManager.notify(notificationId, builder.build())
