@@ -6,25 +6,49 @@
     <title>İlaçAI Mobil</title>
     <style>
         :root {
-            /* Sağlık Yeşili Teması */
+            /* Aydınlık Tema */
             --primary: #15803d;        /* Koyu Medikal Yeşil */
             --primary-light: #16a34a;  /* Canlı Sağlık Yeşili */
             --primary-soft: #dcfce7;   /* Ferah Açık Yeşil */
             --primary-accent: #22c55e;
             
-            /* Nötr Gri Tonları */
             --bg: #f8fafc;             /* Açık gri arka plan */
             --card-bg: #ffffff;        /* Beyaz kart */
             --text-main: #0f172a;      /* Koyu metin */
             --text-muted: #64748b;     /* Gri açıklama metni */
-            --border: #e2e8f0;         /* Gri kenarlık */
+            --border: #e2e8f0;         /* Kenarlık */
             --border-card: #cbd5e1;    /* Kart kenarlığı */
             --gray-btn: #f1f5f9;       /* Gri buton zemini */
             --gray-btn-border: #cbd5e1;
             
+            --book-bg: #ffffff;
+            --book-border: #e2e8f0;
+            --book-text: #1e293b;
+
             --success: #16a34a;
             --warning: #d97706;
             --danger: #dc2626;
+        }
+
+        /* 🌓 Gece Modu (Karanlık Tema - Beyaz alanlar siyah/koyu olur) */
+        body.dark-mode {
+            --primary: #16a34a;
+            --primary-light: #22c55e;
+            --primary-soft: rgba(34, 197, 94, 0.2);
+            --primary-accent: #4ade80;
+            
+            --bg: #090d16;             /* Koyu Gece Arka Planı */
+            --card-bg: #151d30;        /* Koyu Kartlar */
+            --text-main: #f8fafc;      /* Beyaz Metin */
+            --text-muted: #94a3b8;     /* Açık Gri Açıklama */
+            --border: #22304d;         /* Koyu Kenarlık */
+            --border-card: #2e3f66;    /* Koyu Kart Kenarlığı */
+            --gray-btn: #1c2742;       /* Koyu Buton */
+            --gray-btn-border: #33446b;
+            
+            --book-bg: #0f172a;
+            --book-border: #334155;
+            --book-text: #f1f5f9;
         }
 
         * {
@@ -32,7 +56,7 @@
             margin: 0;
             padding: 0;
             -webkit-tap-highlight-color: transparent;
-            touch-action: manipulation;
+            touch-action: manipulation; /* 300ms mobil dokunma gecikmesini tamamen kaldırır! */
         }
 
         body {
@@ -41,14 +65,15 @@
             color: var(--text-main);
             font-size: 18px;
             line-height: 1.45;
-            padding-bottom: 88px;
+            padding-bottom: 86px;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
-        /* Kompakt Dikey Başlık (Kompakt Yeşil Header) */
+        /* Header (Kompakt Medikal Yeşil, Saniyesiz Saat, Ayarlar Butonu) */
         header {
             background: linear-gradient(135deg, #15803d, #16a34a);
             color: white;
-            padding: 8px 12px;
+            padding: 9px 14px;
             box-shadow: 0 2px 8px rgba(21, 128, 61, 0.25);
             position: sticky;
             top: 0;
@@ -69,32 +94,29 @@
             gap: 1px;
         }
 
-        .brand-title {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
         header h1 {
             font-size: 1.25rem;
             font-weight: 900;
             letter-spacing: -0.3px;
             margin: 0;
             line-height: 1.2;
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
         .header-datetime-row {
             display: flex;
             align-items: center;
-            gap: 8px;
-            font-size: 0.8rem;
+            gap: 6px;
+            font-size: 0.82rem;
             color: #dcfce7;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .header-clock-badge {
-            background: rgba(0, 0, 0, 0.2);
-            padding: 1px 6px;
+            background: rgba(0, 0, 0, 0.22);
+            padding: 1px 7px;
             border-radius: 6px;
             font-weight: 800;
             color: #ffffff;
@@ -104,25 +126,24 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
 
-        /* Sağ Üst Kullanıcı / Profil Rozeti */
+        /* Sağ Üst Kullanıcı Rozeti */
         .user-profile-badge {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             background: rgba(255, 255, 255, 0.22);
             border: 1px solid rgba(255, 255, 255, 0.35);
-            padding: 4px 10px;
-            border-radius: 16px;
-            font-size: 0.82rem;
+            padding: 4px 9px;
+            border-radius: 14px;
+            font-size: 0.8rem;
             font-weight: 800;
             color: white;
             cursor: pointer;
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            transition: transform 0.05s ease, background 0.1s ease;
-            max-width: 140px;
+            max-width: 110px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -132,29 +153,24 @@
             background: rgba(255, 255, 255, 0.35);
         }
 
-        .status-pill {
+        /* Sağ Üst Ayarlar Butonu */
+        .settings-header-btn {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 4px 7px;
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 4px 10px;
             border-radius: 14px;
-            font-size: 0.75rem;
-            font-weight: 700;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: white;
             cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
-
-        .dot-status {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-        }
-        .dot-online {
-            background-color: #4ade80;
-            box-shadow: 0 0 5px #4ade80;
-        }
-        .dot-offline {
-            background-color: #fbbf24;
+        .settings-header-btn:active {
+            transform: scale(0.95);
+            background: rgba(0, 0, 0, 0.38);
         }
 
         /* Container */
@@ -172,28 +188,6 @@
             display: block;
         }
 
-        /* Canlı Saat Bilgi Kartı */
-        .live-clock-card {
-            background: linear-gradient(135deg, #ffffff, #f0fdf4);
-            border: 1.5px solid #bbf7d0;
-            border-radius: 14px;
-            padding: 10px 14px;
-            margin-bottom: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 2px 6px rgba(21, 128, 61, 0.06);
-        }
-        .live-clock-time {
-            font-size: 1.35rem;
-            font-weight: 900;
-            color: var(--primary);
-            font-variant-numeric: tabular-nums;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
         /* Dose Card */
         .dose-card {
             background-color: var(--card-bg);
@@ -202,15 +196,15 @@
             margin-bottom: 14px;
             border: 2px solid var(--border-card);
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-            transition: transform 0.05s ease;
+            transition: transform 0.04s ease;
         }
 
         .dose-card.pending {
-            border-left: 8px solid #94a3b8; /* Gri bekleme çizgisi */
+            border-left: 8px solid #94a3b8;
         }
 
         .dose-card.taken {
-            background-color: #f0fdf4;
+            background-color: var(--card-bg);
             border: 2px solid #86efac;
             border-left: 8px solid var(--primary-light);
         }
@@ -225,7 +219,7 @@
         .dose-time {
             font-size: 1.45rem;
             font-weight: 800;
-            color: var(--primary);
+            color: var(--primary-light);
         }
 
         .dose-title {
@@ -250,14 +244,14 @@
         }
         .badge-tok { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
         .badge-ac { background-color: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
-        .badge-fark { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .badge-fark { background-color: var(--gray-btn); color: var(--text-muted); border: 1px solid var(--gray-btn-border); }
 
-        /* Butonlar (0ms Ultra Hızlı Tepki) */
+        /* Butonlar (0ms Ultra Hızlı Tek Dokunuş) */
         .btn {
             display: block;
             width: 100%;
             min-height: 52px;
-            font-size: 1.25rem;
+            font-size: 1.22rem;
             font-weight: 800;
             border-radius: 14px;
             border: none;
@@ -266,6 +260,7 @@
             margin-top: 10px;
             transition: transform 0.04s ease, filter 0.04s ease;
             user-select: none;
+            touch-action: manipulation;
         }
         .btn:active {
             transform: scale(0.97);
@@ -286,7 +281,7 @@
 
         .btn-undo {
             background: var(--gray-btn);
-            color: #475569;
+            color: var(--text-muted);
             border: 1.5px solid var(--gray-btn-border);
             font-size: 0.95rem;
             min-height: 42px;
@@ -295,8 +290,9 @@
         }
 
         .btn-secondary {
-            background: #e2e8f0;
-            color: #1e293b;
+            background: var(--gray-btn);
+            color: var(--text-main);
+            border: 1.5px solid var(--border-card);
             font-size: 1rem;
             min-height: 46px;
             font-weight: 700;
@@ -304,19 +300,19 @@
 
         /* Progress Banner */
         .progress-box {
-            background-color: #ffffff;
+            background-color: var(--card-bg);
             border-radius: 14px;
-            padding: 12px 16px;
-            margin-bottom: 12px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
             border: 1.5px solid var(--border);
             text-align: center;
         }
         .progress-bar-bg {
-            background-color: #e2e8f0;
+            background-color: var(--border);
             height: 12px;
             border-radius: 8px;
             overflow: hidden;
-            margin-top: 6px;
+            margin-top: 8px;
         }
         .progress-bar-fill {
             background: linear-gradient(90deg, #22c55e, #16a34a);
@@ -333,8 +329,8 @@
             display: block;
             font-weight: 800;
             margin-bottom: 6px;
-            color: #334155;
-            font-size: 1.1rem;
+            color: var(--text-main);
+            font-size: 1.05rem;
         }
         .form-control {
             width: 100%;
@@ -342,246 +338,289 @@
             font-size: 1.15rem;
             border: 2px solid var(--border-card);
             border-radius: 12px;
-            background-color: white;
+            background-color: var(--card-bg);
+            color: var(--text-main);
             outline: none;
             transition: border-color 0.15s ease;
+            touch-action: manipulation;
         }
         .form-control:focus {
-            border-color: var(--primary);
+            border-color: var(--primary-light);
         }
 
-        /* ========================================================================== */
-        /* CHATGPT TARZI ASİSTAN UI                                                  */
-        /* ========================================================================== */
-        .chat-section {
-            display: flex;
-            flex-direction: column;
-            height: calc(100vh - 165px);
-            position: relative;
-        }
-
-        .chat-messages-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 10px 4px 16px 4px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            scroll-behavior: smooth;
-        }
-
-        .chat-msg-row {
-            display: flex;
-            align-items: flex-start;
+        /* Kategori Seçim Butonları (Grid) */
+        .category-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 8px;
-            width: 100%;
+            margin-top: 4px;
         }
-
-        .chat-msg-row.user {
-            justify-content: flex-end;
-        }
-
-        .chat-msg-row.assistant {
-            justify-content: flex-start;
-        }
-
-        .chat-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            flex-shrink: 0;
-            background: #e2e8f0;
-        }
-        .chat-avatar.ai {
-            background: #dcfce7;
-            border: 1.5px solid #86efac;
-        }
-
-        .chat-bubble {
-            max-width: 84%;
-            padding: 12px 16px;
-            border-radius: 18px;
-            font-size: 1.05rem;
-            line-height: 1.48;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-            word-break: break-word;
-        }
-
-        .chat-bubble.user {
-            background: linear-gradient(135deg, #15803d, #16a34a);
-            color: white;
-            border-bottom-right-radius: 4px;
-        }
-
-        .chat-bubble.assistant {
-            background: #ffffff;
-            color: #0f172a;
-            border: 1.5px solid #cbd5e1;
-            border-bottom-left-radius: 4px;
-        }
-
-        .chat-bubble.assistant b, .chat-bubble.assistant strong {
-            color: #14532d;
-        }
-
-        .chat-warning-box {
-            background: #fef2f2;
-            border: 1.5px solid #f87171;
-            border-radius: 12px;
-            padding: 10px 14px;
-            color: #991b1b;
-            font-size: 0.95rem;
-            margin-top: 6px;
-            font-weight: 600;
-        }
-
-        .chat-source-tag {
-            display: inline-block;
-            background: #f1f5f9;
-            color: #475569;
-            font-size: 0.8rem;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 10px;
-            margin-top: 8px;
-            border: 1px solid #e2e8f0;
-        }
-
-        /* Typing indicator animation */
-        .typing-dots {
-            display: inline-flex;
-            gap: 4px;
-            padding: 4px 6px;
-        }
-        .typing-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background-color: var(--primary);
-            animation: bounceDot 1.4s infinite ease-in-out both;
-        }
-        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
-        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
-        @keyframes bounceDot {
-            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
-            40% { transform: scale(1); opacity: 1; }
-        }
-
-        /* Chat input footer */
-        .chat-footer {
-            background: #ffffff;
+        .category-chip {
+            background: var(--card-bg);
             border: 2px solid var(--border-card);
-            border-radius: 18px;
-            padding: 6px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-            margin-top: 6px;
-        }
-
-        .chat-input-field {
-            flex: 1;
-            border: none;
-            padding: 10px 12px;
-            font-size: 1.05rem;
-            outline: none;
-            background: transparent;
-        }
-
-        .chat-send-btn {
-            background: linear-gradient(135deg, #15803d, #16a34a);
-            color: white;
-            border: none;
-            border-radius: 14px;
-            padding: 10px 18px;
-            font-size: 1.05rem;
+            border-radius: 12px;
+            padding: 10px 8px;
+            font-size: 0.95rem;
             font-weight: 800;
+            color: var(--text-main);
+            text-align: center;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            min-height: 44px;
+            user-select: none;
+            transition: all 0.1s ease;
         }
-        .chat-send-btn:active {
+        .category-chip:active {
             transform: scale(0.96);
         }
+        .category-chip.selected {
+            background: var(--primary-soft);
+            border-color: var(--primary-light);
+            color: var(--primary-light);
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.2);
+        }
 
-        /* Quick Suggestions Chips */
-        .quick-chips-scroll {
+        /* ========================================================================== */
+        /* ASİSTAN: İLAÇ SEÇİMİ & MOBİL KİTAP GÖRÜNÜMÜ                                */
+        /* ========================================================================== */
+        .med-select-scroll {
             display: flex;
-            gap: 6px;
+            gap: 8px;
             overflow-x: auto;
-            padding: 4px 0 6px 0;
+            padding: 6px 2px 12px 2px;
             white-space: nowrap;
             -webkit-overflow-scrolling: touch;
         }
-        .quick-chips-scroll::-webkit-scrollbar { display: none; }
-        .quick-chip {
-            background: #f1f5f9;
-            color: #334155;
-            border: 1px solid #cbd5e1;
-            border-radius: 14px;
-            padding: 5px 12px;
-            font-size: 0.88rem;
-            font-weight: 700;
+        .med-select-scroll::-webkit-scrollbar { display: none; }
+        
+        .med-pill-btn {
+            background: var(--card-bg);
+            border: 2px solid var(--border-card);
+            border-radius: 16px;
+            padding: 8px 16px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-main);
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             flex-shrink: 0;
+            transition: all 0.1s ease;
         }
-        .quick-chip:active {
-            background: #e2e8f0;
+        .med-pill-btn:active {
             transform: scale(0.96);
         }
+        .med-pill-btn.active {
+            background: var(--primary-soft);
+            border-color: var(--primary-light);
+            color: var(--primary-light);
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+        }
 
-        /* Bottom Navigation Bar */
+        /* 3 Seçenek Kartları */
+        .asistan-action-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-card);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            transition: transform 0.05s ease, border-color 0.1s ease;
+        }
+        .asistan-action-card:active {
+            transform: scale(0.98);
+            border-color: var(--primary-light);
+        }
+        .asistan-action-icon {
+            font-size: 1.8rem;
+            margin-right: 12px;
+        }
+        .asistan-action-text {
+            flex: 1;
+            text-align: left;
+        }
+        .asistan-action-title {
+            font-size: 1.18rem;
+            font-weight: 900;
+            color: var(--text-main);
+        }
+        .asistan-action-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Mobil Kitap Çıktı Alanı */
+        .book-container {
+            display: none;
+            background: var(--book-bg);
+            border: 2px solid var(--book-border);
+            border-radius: 18px;
+            padding: 20px 16px;
+            margin-top: 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            color: var(--book-text);
+        }
+        .book-container.active {
+            display: block;
+        }
+
+        .book-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .book-title {
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: var(--primary-light);
+        }
+        .book-close-btn {
+            background: var(--gray-btn);
+            border: 1px solid var(--gray-btn-border);
+            border-radius: 10px;
+            padding: 5px 12px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .book-body {
+            font-size: 1.15rem;
+            line-height: 1.75;
+            letter-spacing: 0.15px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .book-body h3, .book-body h4 {
+            color: var(--primary-light);
+            margin: 18px 0 8px 0;
+            font-size: 1.25rem;
+            font-weight: 900;
+        }
+        .book-body p {
+            margin-bottom: 14px;
+        }
+
+        /* 3 Pencereli Özellik Görünümü */
+        .facts-window {
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            border: 2px solid;
+        }
+        .facts-window.benefits {
+            background: rgba(34, 197, 94, 0.08);
+            border-color: #22c55e;
+        }
+        .facts-window.harms {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: #ef4444;
+        }
+        .facts-window.deficiency {
+            background: rgba(234, 179, 8, 0.08);
+            border-color: #eab308;
+        }
+        .facts-window-title {
+            font-size: 1.2rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .facts-window ul {
+            padding-left: 20px;
+            line-height: 1.6;
+        }
+        .facts-window li {
+            margin-bottom: 8px;
+            font-size: 1.05rem;
+        }
+
+        /* ========================================================================== */
+        /* ALT MENÜ (4 BUTON) - ŞEFFAF ARKA PLAN + ÇEMBER GÖSTERGE                    */
+        /* ========================================================================== */
         .bottom-nav {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            height: 70px;
-            background-color: #ffffff;
+            height: 74px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border-top: 1.5px solid var(--border);
             display: flex;
             justify-content: space-around;
             align-items: center;
             z-index: 100;
-            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
             max-width: 500px;
             margin: 0 auto;
         }
+        body.dark-mode .bottom-nav {
+            background: rgba(15, 23, 42, 0.94);
+            border-top-color: #22304d;
+        }
 
         .nav-item {
+            background: transparent !important; /* Arka plan tamamen şeffaf */
+            border: none;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            color: #64748b;
-            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
             font-weight: 700;
             cursor: pointer;
             flex: 1;
             height: 100%;
-            transition: color 0.05s ease;
+            user-select: none;
+            touch-action: manipulation;
         }
 
-        .nav-item.active {
-            color: var(--primary);
-        }
-
-        .nav-icon {
+        /* Simgenin etrafındaki şık daire */
+        .nav-icon-circle {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-size: 1.45rem;
+            border: 2px solid transparent;
             margin-bottom: 2px;
+            transition: all 0.12s ease;
+        }
+
+        /* O sayfadayken simgenin etrafında daire oluşur */
+        .nav-item.active {
+            color: var(--primary-light);
+        }
+        .nav-item.active .nav-icon-circle {
+            background: var(--primary-soft);
+            border: 2.5px solid var(--primary-light);
+            transform: scale(1.06);
+            box-shadow: 0 2px 10px rgba(22, 163, 74, 0.3);
+        }
+        body.dark-mode .nav-item.active .nav-icon-circle {
+            background: rgba(34, 197, 94, 0.22);
+            border: 2.5px solid #4ade80;
+            box-shadow: 0 2px 12px rgba(74, 222, 128, 0.35);
         }
 
         /* Toast Box */
         #toastBox {
             position: fixed;
-            top: 60px;
+            top: 56px;
             left: 50%;
             transform: translateX(-50%) translateY(-20px);
             background: #14532d;
@@ -608,7 +647,7 @@
             display: none;
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.55);
+            background: rgba(0,0,0,0.65);
             z-index: 200;
             align-items: center;
             justify-content: center;
@@ -616,21 +655,23 @@
         }
         .modal.active { display: flex; }
         .modal-box {
-            background: white;
+            background: var(--card-bg);
+            color: var(--text-main);
             border-radius: 20px;
             padding: 22px;
             max-width: 440px;
             width: 100%;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
             max-height: 90vh;
             overflow-y: auto;
+            border: 1.5px solid var(--border-card);
         }
 
-        /* Google Giriş Ekranı (Full-page modal) */
+        /* Google Giriş Ekranı */
         .login-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(135deg, #f0fdf4, #e2e8f0);
+            background: var(--bg);
             z-index: 500;
             display: none;
             align-items: center;
@@ -641,14 +682,15 @@
             display: flex;
         }
         .login-card {
-            background: white;
+            background: var(--card-bg);
+            color: var(--text-main);
             border-radius: 24px;
             padding: 28px 24px;
             max-width: 420px;
             width: 100%;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
             text-align: center;
-            border: 2px solid #bbf7d0;
+            border: 2px solid var(--border-card);
         }
         .google-btn {
             background: #ffffff;
@@ -666,10 +708,23 @@
             cursor: pointer;
             box-shadow: 0 2px 6px rgba(0,0,0,0.06);
             margin: 16px 0 12px 0;
+            touch-action: manipulation;
         }
         .google-btn:active {
-            background: #f9fafb;
             transform: scale(0.97);
+        }
+
+        /* Ayarlar İçindeki Tema Değiştirme Butonu */
+        .theme-toggle-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--gray-btn);
+            border: 1.5px solid var(--gray-btn-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -682,12 +737,11 @@
     <div class="login-overlay" id="loginOverlay">
         <div class="login-card">
             <div style="font-size: 3rem; margin-bottom: 6px;">🌿</div>
-            <h2 style="font-size: 1.7rem; font-weight: 900; color: var(--primary); margin-bottom: 6px;">İlaçAI Sağlık</h2>
+            <h2 style="font-size: 1.7rem; font-weight: 900; color: var(--primary-light); margin-bottom: 6px;">İlaçAI Sağlık</h2>
             <p style="font-size: 1rem; color: var(--text-muted); margin-bottom: 18px;">
-                Kişisel ilaç takibiniz, zamanında bildirimleriniz ve prospektüs asistanınız için hesabınızla giriş yapınız.
+                İlaç takibiniz ve prospektüs asistanınız için hesabınızla giriş yapınız.
             </p>
 
-            <!-- Hızlı Google Giriş Butonu -->
             <button type="button" class="google-btn" onclick="quickGoogleLogin('kullanici@gmail.com')">
                 <svg width="22" height="22" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
@@ -699,18 +753,18 @@
             </button>
 
             <div style="display:flex; align-items:center; gap:8px; margin: 14px 0;">
-                <div style="flex:1; height:1px; background:#e2e8f0;"></div>
-                <span style="font-size:0.85rem; color:#94a3b8; font-weight:700;">veya Gmail Adresiniz</span>
-                <div style="flex:1; height:1px; background:#e2e8f0;"></div>
+                <div style="flex:1; height:1px; background:var(--border);"></div>
+                <span style="font-size:0.85rem; color:var(--text-muted); font-weight:700;">veya Gmail Adresiniz</span>
+                <div style="flex:1; height:1px; background:var(--border);"></div>
             </div>
 
             <div style="text-align: left; margin-bottom: 12px;">
-                <label style="font-size:0.95rem; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Gmail Adresiniz:</label>
+                <label style="font-size:0.95rem; font-weight:800; color:var(--text-main); display:block; margin-bottom:4px;">Gmail Adresiniz:</label>
                 <input type="email" id="loginEmailInput" class="form-control" placeholder="Örn: adiniz@gmail.com" value="cihangir@gmail.com">
             </div>
 
             <div style="text-align: left; margin-bottom: 16px;">
-                <label style="font-size:0.95rem; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Kullanıcı Adı (İsteğe Bağlı):</label>
+                <label style="font-size:0.95rem; font-weight:800; color:var(--text-main); display:block; margin-bottom:4px;">Kullanıcı Adı (İsteğe Bağlı):</label>
                 <input type="text" id="loginNameInput" class="form-control" placeholder="Örn: Hüseyin">
             </div>
 
@@ -720,32 +774,29 @@
         </div>
     </div>
 
-    <!-- Kompakt Medikal Header (Dikeyde Küçültülmüş, Canlı Saat & Sağ Üst Profil) -->
+    <!-- Header (Saniyesiz Saat, Sağda Profil ve Ayarlar Butonu) -->
     <header>
         <div class="header-main-row">
             <div class="header-brand">
-                <div class="brand-title">
-                    <h1>🌿 İlaçAI</h1>
-                </div>
+                <h1>🌿 İlaçAI</h1>
                 <div class="header-datetime-row">
-                    <span id="currentDateStr">28 Kasım</span>
+                    <span id="currentDateStr">29 Kasım</span>
                     <span>•</span>
-                    <span class="header-clock-badge" id="headerLiveClock">--:--:--</span>
+                    <span class="header-clock-badge" id="headerLiveClock">18:35</span>
                 </div>
             </div>
             
             <div class="header-actions">
-                <!-- Sağ Üst Kullanıcı Rozeti (Kullanıcı Adı veya Mailin İlk Kısmı) -->
-                <div class="user-profile-badge" id="userProfileBadge" onclick="openProfileModal()">
+                <!-- Sağ Üst Profil Rozeti -->
+                <div class="user-profile-badge" id="userProfileBadge" onclick="openSettingsModal()">
                     <span>👤</span>
                     <span id="headerUserName">Giriş Yap</span>
                 </div>
 
-                <!-- Sunucu Durum Rozeti -->
-                <div class="status-pill" id="statusPill" onclick="openSettingsModal()">
-                    <span class="dot-status dot-offline" id="statusDot"></span>
-                    <span id="statusText" style="display:none;">Wi-Fi</span>
+                <!-- Sağ Üst Ayarlar Butonu -->
+                <div class="settings-header-btn" onclick="openSettingsModal()">
                     <span>⚙️</span>
+                    <span>Ayarlar</span>
                 </div>
             </div>
         </div>
@@ -754,44 +805,12 @@
     <!-- Main Container -->
     <div class="container">
 
-        <!-- TAB 1: BUGÜNÜN İLAÇLARI -->
+        <!-- TAB 1: BUGÜNÜN İLAÇLARI (Cihaz saati kartı kaldırıldı, sadeleştirildi) -->
         <div id="tab-today" class="tab-content active">
-            
-            <!-- Canlı Cihaz Saati & Hatırlatma Bilgisi -->
-            <div class="live-clock-card">
-                <div>
-                    <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
-                        📱 Cihaz Anlık Saati
-                    </div>
-                    <div class="live-clock-time" id="todayBigClock">
-                        🕒 --:--:--
-                    </div>
-                </div>
-                <div style="text-align: right;">
-                    <div style="font-size: 0.8rem; font-weight: 700; color: #16a34a; background: #dcfce7; padding: 4px 8px; border-radius: 8px;">
-                        🔔 Bildirimler Aktif
-                    </div>
-                </div>
-            </div>
-
             <div class="progress-box" id="progressBox">
                 <div style="font-weight: 800; font-size: 1.15rem;" id="progressSummary">Bugünün Dozları</div>
                 <div class="progress-bar-bg">
                     <div class="progress-bar-fill" id="progressBarFill"></div>
-                </div>
-            </div>
-
-            <!-- Offline Banner (Sadece sunucu kapalıyken bilgi verir) -->
-            <div id="offlineNotice" style="display:none; background:#fef3c7; border:2px solid #f59e0b; border-radius:14px; padding:12px 14px; margin-bottom:14px; color:#92400e;">
-                <div style="font-weight:800; font-size:1.05rem; display:flex; align-items:center; gap:6px;">
-                    <span>🟡</span> Çevrimdışı Çalışma Modu
-                </div>
-                <p style="font-size:0.9rem; margin-top:4px; color:#78350f;">
-                    İlaçlarınızı güvenle takip edebilirsiniz. Bilgisayarınızda <b>python baslat.py</b> çalıştığında tüm verileriniz otomatik eşitlenir.
-                </p>
-                <div style="display:flex; gap:8px; margin-top:8px;">
-                    <button onclick="detectAndConnectBackend()" style="background:#d97706; color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.85rem; flex:1;">🔄 Yeniden Dene</button>
-                    <button onclick="openSettingsModal()" style="background:#0284c7; color:white; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.85rem; flex:1;">⚙️ Sunucu Ayarı</button>
                 </div>
             </div>
 
@@ -800,35 +819,25 @@
             </div>
         </div>
 
-        <!-- TAB 2: İLAÇ EKLE -->
+        <!-- TAB 2: İLAÇ EKLE (4 Alan ve 4 Kategori Zorunlu) -->
         <div id="tab-add" class="tab-content">
-            <h2 style="margin-bottom: 10px; font-size: 1.45rem; color: var(--primary);">➕ Yeni İlaç Ekle</h2>
+            <h2 style="margin-bottom: 12px; font-size: 1.4rem; color: var(--primary-light);">➕ Yeni İlaç Ekle</h2>
             
-            <div style="background-color: #ffffff; border: 2px dashed #86efac; border-radius: 14px; padding: 14px; margin-bottom: 16px; text-align: center;">
-                <div style="font-size: 2rem;">📸</div>
-                <div style="font-weight: 800; font-size: 1.1rem; margin: 4px 0;">Fotoğraftan Tanı (Yapay Zeka)</div>
-                <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px;">İlaç kutusunun fotoğrafını çekin veya seçin</div>
-                <input type="file" id="photoInput" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoUpload(event)">
-                <button type="button" class="btn btn-primary" onclick="document.getElementById('photoInput').click()" style="min-height: 44px; font-size: 1rem; width: 85%; margin: 0 auto;">
-                    📷 Fotoğraf Çek / Yükle
-                </button>
-                <div id="photoStatus" style="margin-top: 8px; font-weight: 700; color: var(--primary); font-size: 0.9rem;"></div>
-            </div>
-
             <form id="addMedForm" onsubmit="handleSaveMed(event)">
                 <div class="form-group">
-                    <label for="medName">İlaç Adı *</label>
+                    <label for="medName">1. İlaç Adı *</label>
                     <input type="text" id="medName" class="form-control" placeholder="Örn: Paxera, Parol, Glifor" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="medDosage">Dozaj / Miligram</label>
-                    <input type="text" id="medDosage" class="form-control" placeholder="Örn: 20 mg, 500 mg, 1 tablet">
+                    <label for="medDosage">2. Dozaj / Miligram *</label>
+                    <input type="text" id="medDosage" class="form-control" placeholder="Örn: 20 mg, 500 mg, 1 tablet" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="medInstructions">Kullanım Durumu</label>
-                    <select id="medInstructions" class="form-control">
+                    <label for="medInstructions">3. Kullanım Durumu (Aç/Tok) *</label>
+                    <select id="medInstructions" class="form-control" required>
+                        <option value="">Seçiniz...</option>
                         <option value="Tok karnına">🍽️ Tok karnına</option>
                         <option value="Aç karnına">🥣 Aç karnına</option>
                         <option value="Yemekle birlikte">🍲 Yemekle birlikte</option>
@@ -837,58 +846,88 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="medTimes">Saatler (Virgülle ayırarak)</label>
-                    <input type="text" id="medTimes" class="form-control" placeholder="Örn: 09:00, 21:00" value="09:00">
+                    <label for="medTimes">4. Kullanım Saati *</label>
+                    <input type="text" id="medTimes" class="form-control" placeholder="Örn: 09:00" value="09:00" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="medCategory">Kategori / Not</label>
-                    <input type="text" id="medCategory" class="form-control" placeholder="Örn: Antidepresan, Ağrı Kesici, Şeker">
+                    <label>5. İlaç Kategorisi *</label>
+                    <input type="hidden" id="medCategoryInput" value="">
+                    <div class="category-grid">
+                        <div class="category-chip" onclick="selectCategory('Ağrı Kesici', this)">💊 Ağrı Kesici</div>
+                        <div class="category-chip" onclick="selectCategory('Reçeteli İlaç', this)">📋 Reçeteli İlaç</div>
+                        <div class="category-chip" onclick="selectCategory('Takviye Gıda', this)">🥗 Takviye Gıda</div>
+                        <div class="category-chip" onclick="selectCategory('Merhem / Krem', this)">🧴 Merhem / Krem</div>
+                    </div>
                 </div>
 
-                <button type="submit" class="btn btn-take" style="margin-top: 14px;">
+                <button type="submit" class="btn btn-take" style="margin-top: 16px;">
                     💾 İlacı Kaydet
                 </button>
             </form>
         </div>
 
-        <!-- TAB 3: AKILLI ASİSTAN (CHATGPT TARZI UI & EPHEMERAL SESSION) -->
+        <!-- TAB 3: AKILLI ASİSTAN (İLAÇ SEÇİMİ + 3 SEÇENEK + MOBİL KİTAP FORMATI) -->
         <div id="tab-assistant" class="tab-content">
-            <div class="chat-section">
-                <!-- Chat Başlığı -->
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:6px;">
-                    <div>
-                        <h2 style="font-size: 1.35rem; color: var(--primary); margin:0;">💬 İlaç Bilgi Asistanı</h2>
-                        <span style="font-size:0.82rem; color:var(--text-muted);">Sadece kayıtlı ilaçlarınızın prospektüs bilgileriyle yanıtlar</span>
+            <h2 style="font-size: 1.35rem; color: var(--primary-light); margin-bottom: 4px;">💬 Akıllı İlaç Asistanı</h2>
+            <div style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 12px;">Bilgi almak istediğiniz ilacınızı seçiniz:</div>
+
+            <!-- Kayıtlı İlaçlar Yatay Seçim Listesi -->
+            <div class="med-select-scroll" id="assistantMedScroll">
+                <!-- JS tarafından doldurulur -->
+            </div>
+
+            <!-- Seçilen İlaç İçin 3 Seçenek Paneli -->
+            <div id="asistanActionsBox" style="margin-top: 10px;">
+                <div class="asistan-action-card" onclick="handleProspektusOku()">
+                    <div class="asistan-action-icon">📖</div>
+                    <div class="asistan-action-text">
+                        <div class="asistan-action-title">1. Prospektüsü Oku</div>
+                        <div class="asistan-action-desc">Resmi prospektüs metnini kitap gibi yukarıdan aşağı okuyun.</div>
                     </div>
-                    <button type="button" onclick="resetChatMessages()" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:10px; padding:4px 8px; font-size:0.8rem; font-weight:700; color:#475569;">
-                        🧹 Temizle
-                    </button>
+                    <div style="color:var(--primary-light); font-weight:900;">➔</div>
                 </div>
 
-                <!-- ChatGPT Tarzı Akışkan Mesaj Listesi -->
-                <div class="chat-messages-container" id="chatMessagesContainer">
-                    <!-- Dinamik mesajlar buraya düşer (Uygulamadan çıkıldığında silinir!) -->
+                <div class="asistan-action-card" onclick="handleProspektusOzet()">
+                    <div class="asistan-action-icon">⚡</div>
+                    <div class="asistan-action-text">
+                        <div class="asistan-action-title">2. Prospektüsün Özetini Ver</div>
+                        <div class="asistan-action-desc">Yapay zeka (qwen2.5) ile yaşlı dostu sade özet çıkarın.</div>
+                    </div>
+                    <div style="color:var(--primary-light); font-weight:900;">➔</div>
                 </div>
 
-                <!-- Hızlı Soru Öneri Çipleri (Kayıtlı İlaçlara Göre Dinamik) -->
-                <div class="quick-chips-scroll" id="quickChipsContainer">
-                    <!-- JS tarafından doldurulur -->
+                <div class="asistan-action-card" onclick="handleIlacOzellikleri()">
+                    <div class="asistan-action-icon">🔬</div>
+                    <div class="asistan-action-text">
+                        <div class="asistan-action-title">3. İlacın Özellikleri</div>
+                        <div class="asistan-action-desc">Faydaları, gereksiz kullanım zararları ve eksiklik belirtileri.</div>
+                    </div>
+                    <div style="color:var(--primary-light); font-weight:900;">➔</div>
                 </div>
+            </div>
 
-                <!-- Alt Soru Yazma Kutusu (ChatGPT Tarzı) -->
-                <div class="chat-footer">
-                    <input type="text" id="chatInputField" class="chat-input-field" placeholder="Kayıtlı ilacınız hakkında soru yazın..." onkeydown="if(event.key==='Enter') sendChatQuestion()">
-                    <button type="button" class="chat-send-btn" onclick="sendChatQuestion()">
-                        <span>Sor</span> ➔
-                    </button>
+            <!-- Mobil Kitap Tarzı Okuma Penceresi -->
+            <div class="book-container" id="bookContainer">
+                <div class="book-header">
+                    <div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Kitap Okuma Modu</div>
+                        <div class="book-title" id="bookTitle">Prospektüs</div>
+                    </div>
+                    <button type="button" class="book-close-btn" onclick="closeBookContainer()">✖ Kapat</button>
                 </div>
+                <div class="book-body" id="bookContent">
+                    <!-- İçerik buraya yüklenir -->
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="closeBookContainer()" style="margin-top:20px;">
+                    ⬆️ Okumayı Tamamla / İlaç Değiştir
+                </button>
             </div>
         </div>
 
         <!-- TAB 4: İLAÇLARIM -->
         <div id="tab-meds" class="tab-content">
-            <h2 style="margin-bottom: 12px; font-size: 1.45rem; color: var(--primary);">📋 Kayıtlı İlaçlarım</h2>
+            <h2 style="margin-bottom: 12px; font-size: 1.4rem; color: var(--primary-light);">📋 Kayıtlı İlaçlarım</h2>
             <div id="allMedsList">
                 <div style="text-align: center; color: var(--text-muted); padding: 24px;">İlaçlar yükleniyor...</div>
             </div>
@@ -896,97 +935,90 @@
 
     </div>
 
-    <!-- Alt Menü Navigasyonu -->
+    <!-- Alt Menü (4 Buton) - Şeffaf zemin ve o sayfadayken simgenin etrafında daire -->
     <nav class="bottom-nav">
         <div class="nav-item active" onclick="switchTab('tab-today', this)">
-            <span class="nav-icon">🕒</span>
+            <div class="nav-icon-circle">🕒</div>
             <span>Bugün</span>
         </div>
         <div class="nav-item" onclick="switchTab('tab-add', this)">
-            <span class="nav-icon">➕</span>
+            <div class="nav-icon-circle">➕</div>
             <span>İlaç Ekle</span>
         </div>
         <div class="nav-item" onclick="switchTab('tab-assistant', this)">
-            <span class="nav-icon">💬</span>
+            <div class="nav-icon-circle">💬</div>
             <span>Asistan</span>
         </div>
         <div class="nav-item" onclick="switchTab('tab-meds', this)">
-            <span class="nav-icon">📋</span>
+            <div class="nav-icon-circle">📋</div>
             <span>İlaçlarım</span>
         </div>
     </nav>
 
-    <!-- PROFİL (HESABIM) MODALI -->
-    <div class="modal" id="profileModal">
+    <!-- AYARLAR & PROFİL MODALI -->
+    <div class="modal" id="settingsModal">
         <div class="modal-box">
-            <h3 style="font-size: 1.35rem; margin-bottom: 12px; color: var(--primary); display:flex; align-items:center; gap:8px;">
-                <span>👤</span> Hesabım
+            <h3 style="font-size: 1.35rem; margin-bottom: 14px; color: var(--primary-light); display:flex; align-items:center; gap:8px;">
+                <span>⚙️</span> Ayarlar & Profil
             </h3>
+
+            <!-- 1. TEMA DEĞİŞTİRME (AÇIK / KOYU MOD) -->
+            <div class="theme-toggle-box" onclick="toggleDarkMode()">
+                <div>
+                    <div style="font-weight:900; font-size:1.05rem;" id="themeLabel">🌓 Uygulama Teması</div>
+                    <div style="font-size:0.85rem; color:var(--text-muted);" id="themeSubLabel">Açık / Koyu (Gece) Modu</div>
+                </div>
+                <button type="button" style="background:var(--primary-light); color:white; border:none; padding:6px 14px; border-radius:10px; font-weight:800; font-size:0.9rem;" id="themeBtn">
+                    Değiştir
+                </button>
+            </div>
             
-            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px; margin-bottom:14px;">
-                <div style="font-size:0.85rem; color:#15803d; font-weight:700;">Bağlı Google Hesabı:</div>
-                <div style="font-size:1.1rem; font-weight:900; color:#0f172a;" id="profileEmailDisplay">cihangir@gmail.com</div>
+            <!-- 2. KULLANICI PROFİLİ (DATABASE'E KAYDEDİLEN) -->
+            <div style="background:var(--primary-soft); border:1px solid var(--primary-light); border-radius:12px; padding:12px; margin-bottom:12px;">
+                <div style="font-size:0.82rem; color:var(--primary-light); font-weight:800;">Kayıtlı E-Posta:</div>
+                <div style="font-size:1.08rem; font-weight:900; color:var(--text-main);" id="profileEmailDisplay">cihangir@gmail.com</div>
             </div>
 
             <div class="form-group">
-                <label for="profileUsernameInput">Kullanıcı Adı / Takma Ad:</label>
+                <label for="profileUsernameInput">Kullanıcı Adı:</label>
                 <input type="text" id="profileUsernameInput" class="form-control" placeholder="Adınızı giriniz">
-                <small style="color:var(--text-muted); font-size:0.85rem; display:block; margin-top:4px;">
-                    *Boş bırakırsanız sağ üst köşede mailinizin ilk kısmı gösterilir.
-                </small>
             </div>
 
-            <button type="button" class="btn btn-take" onclick="saveProfile()" style="min-height: 48px; font-size: 1.1rem; margin-top:6px;">
-                💾 Bilgileri Kaydet
+            <button type="button" class="btn btn-take" onclick="saveProfile()" style="min-height: 46px; font-size: 1.05rem;">
+                💾 Profili Kaydet
             </button>
 
-            <!-- Bildirim & Titreşim Test Butonu -->
-            <button type="button" class="btn btn-secondary" onclick="testNotificationBridge()" style="border:1.5px solid #86efac; color:#15803d; margin-top:10px;">
-                🔔 Hatırlatma ve Titreşimi Test Et
+            <!-- 3. HATIRLATMA & TİTREŞİM TEST BUTONU (3 Saniye Yüksek Titreşim) -->
+            <button type="button" class="btn btn-secondary" onclick="testNotificationBridge()" style="border:1.5px solid #86efac; color:var(--primary-light); margin-top:10px;">
+                🔔 Hatırlatma ve 3sn Titreşimi Test Et
             </button>
 
-            <!-- Sunucu Ayarlarına Geçiş -->
-            <button type="button" class="btn btn-undo" onclick="closeProfileModal(); openSettingsModal();" style="margin-top:10px;">
-                ⚙️ Sunucu Bağlantı Ayarları
+            <!-- 4. SUNUCU BAĞLANTISI -->
+            <div class="form-group" style="margin-top:14px;">
+                <label for="serverUrlInput" style="font-size:0.95rem;">API Sunucu Adresi:</label>
+                <input type="text" id="serverUrlInput" class="form-control" value="http://192.168.1.39:8000" style="font-size:0.95rem;">
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+                <button type="button" class="btn btn-undo" onclick="selectServerPreset('http://192.168.1.39:8000')" style="flex:1; margin-top:0; font-size:0.82rem;">📶 Wi-Fi (192.168.1.39)</button>
+                <button type="button" class="btn btn-undo" onclick="selectServerPreset('http://127.0.0.1:8000')" style="flex:1; margin-top:0; font-size:0.82rem;">🔌 USB (127.0.0.1)</button>
+            </div>
+            <button type="button" class="btn btn-undo" onclick="saveServerUrl()" style="min-height:38px;">
+                Bağlantıyı Güncelle
             </button>
 
-            <!-- Çıkış Yap -->
-            <button type="button" class="btn btn-undo" onclick="handleLogout()" style="border-color:#fca5a5; color:#b91c1c; margin-top:10px;">
+            <!-- 5. ÇIKIŞ YAP & KAPAT -->
+            <button type="button" class="btn btn-undo" onclick="handleLogout()" style="border-color:#fca5a5; color:#dc2626; margin-top:10px;">
                 🚪 Hesaptan Çıkış Yap
             </button>
 
-            <button type="button" class="btn btn-undo" onclick="closeProfileModal()" style="margin-top:8px;">
-                Kapat
-            </button>
-        </div>
-    </div>
-
-    <!-- Sunucu Ayarları Modalı -->
-    <div class="modal" id="settingsModal">
-        <div class="modal-box">
-            <h3 style="font-size: 1.3rem; margin-bottom: 8px; color: var(--primary);">⚙️ Sunucu Bağlantı Ayarı</h3>
-            <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 12px;">
-                Telefonunuz bağlı olduğu Wi-Fi ağı üzerinden bilgisayarınıza otomatik bağlanır.
-            </p>
-            <div class="form-group">
-                <label for="serverUrlInput" style="font-size: 1rem;">FastAPI Adresi:</label>
-                <input type="text" id="serverUrlInput" class="form-control" value="http://192.168.1.39:8000">
-            </div>
-            <div style="display:flex; gap:6px; margin-bottom:12px;">
-                <button type="button" class="btn btn-undo" onclick="selectServerPreset('http://192.168.1.39:8000')" style="flex:1; margin-top:0; font-size:0.85rem;">📶 Wi-Fi (192.168.1.39)</button>
-                <button type="button" class="btn btn-undo" onclick="selectServerPreset('http://127.0.0.1:8000')" style="flex:1; margin-top:0; font-size:0.85rem;">🔌 USB (127.0.0.1)</button>
-            </div>
-            <button class="btn btn-primary" onclick="saveServerUrl()" style="min-height: 46px; font-size: 1.05rem;">
-                💾 Kaydet ve Bağlan
-            </button>
-            <button class="btn btn-undo" onclick="closeSettingsModal()" style="min-height: 38px;">
+            <button type="button" class="btn btn-undo" onclick="closeSettingsModal()" style="margin-top:8px;">
                 Kapat
             </button>
         </div>
     </div>
 
     <script>
-        // Sample Default Doses (Paxera dahil gerçekçi örnekler)
+        // Default Sample Doses
         const DEFAULT_SAMPLE_DOSES = [
             { dose_id: 1, medication_id: 1, medication_name: "Paxera", dosage: "20 mg", instructions: "Tok karnına", scheduled_time: "09:00", status: "BEKLIYOR", taken_at: null },
             { dose_id: 2, medication_id: 2, medication_name: "Parol", dosage: "500 mg", instructions: "Tok karnına", scheduled_time: "13:00", status: "BEKLIYOR", taken_at: null },
@@ -1000,32 +1032,61 @@
         ];
         let API_BASE = localStorage.getItem("ilacai_api_url") || DEFAULT_URLS[0];
         let isOnline = false;
+        let selectedMedForAssistant = null;
 
         // ======================================================================
-        // 1. SAAT KONFİGÜRASYONU (MOBİL CİHAZ SAATİ İLE CANLI SENKRONİZASYON)
+        // 1. TEMA YÖNETİMİ (AYDINLIK / KARANLIK GECE MODU)
+        // ======================================================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem("ilacai_theme") || "light";
+            if (savedTheme === "dark") {
+                document.body.classList.add("dark-mode");
+                updateThemeUI(true);
+            } else {
+                document.body.classList.remove("dark-mode");
+                updateThemeUI(false);
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.body.classList.toggle("dark-mode");
+            localStorage.setItem("ilacai_theme", isDark ? "dark" : "light");
+            updateThemeUI(isDark);
+            showFastToast(isDark ? "🌙 Gece modu aktif edildi" : "☀️ Açık tema aktif edildi");
+        }
+
+        function updateThemeUI(isDark) {
+            const label = document.getElementById("themeLabel");
+            const sub = document.getElementById("themeSubLabel");
+            const btn = document.getElementById("themeBtn");
+            if (label) label.innerText = isDark ? "🌙 Koyu Tema Aktif" : "☀️ Açık Tema Aktif";
+            if (sub) sub.innerText = isDark ? "Gece göz yormayan siyah/koyu mod" : "Ferah açık renk teması";
+            if (btn) btn.innerText = isDark ? "Açığa Geç" : "Koyuya Geç";
+        }
+
+        // ======================================================================
+        // 2. SAAT SENKRONİZASYONU (SANİYESİZ HH:mm FORMATI)
         // ======================================================================
         const days = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
         const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-        
+
         function updateLiveClock() {
             const now = new Date();
             const dateStr = `${now.getDate()} ${months[now.getMonth()]}, ${days[now.getDay()]}`;
-            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            // Kullanıcı isteği: Headerdaki saniye kısmı kalktı, sadece HH:mm
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
             
             const dateEl = document.getElementById("currentDateStr");
             if (dateEl) dateEl.innerText = dateStr;
 
             const clockEl = document.getElementById("headerLiveClock");
             if (clockEl) clockEl.innerText = timeStr;
-
-            const bigClockEl = document.getElementById("todayBigClock");
-            if (bigClockEl) bigClockEl.innerHTML = `🕒 ${timeStr}`;
         }
-        setInterval(updateLiveClock, 1000);
+        setInterval(updateLiveClock, 5000);
         updateLiveClock();
 
         // ======================================================================
-        // 2. HATIRLATMA FONKSİYONU (TİTREŞİM VE YUKARIDAN KAYAN BİLDİRİM)
+        // 3. HATIRLATMA: 3 SANİYE YÜKSEK TİTREŞİM & YUKARIDAN KALICI BİLDİRİM
         // ======================================================================
         let notifiedDosesMap = {};
 
@@ -1041,46 +1102,59 @@
                     if (!notifiedDosesMap[alertKey]) {
                         notifiedDosesMap[alertKey] = true;
                         
-                        // Titreşim ve Yukarıdan Kayan Bildirim Tetikle
+                        // 3 Saniye Yüksek Titreşim ve Kalıcı Bildirim
                         if (window.Android && window.Android.triggerNotification) {
                             try {
                                 window.Android.triggerNotification(
                                     "💊 İlaç Vakti: " + dose.medication_name,
-                                    `${dose.dosage || ''} alma vaktiniz geldi (${dose.scheduled_time}). Lütfen ilacınızı alınız.`
+                                    `${dose.dosage || ''} alma saatiniz geldi (${dose.scheduled_time}). Lütfen ilacınızı alınız.`
                                 );
                             } catch (e) {}
                         } else if (window.Android && window.Android.vibrate) {
                             try { window.Android.vibrate(); } catch (e) {}
                         }
 
-                        showFastToast(`🔔 İlaç Vakti Geldi: ${dose.medication_name} (${dose.scheduled_time})`);
+                        showFastToast(`🔔 İlaç Vakti: ${dose.medication_name} (${dose.scheduled_time})`);
                     }
                 }
             });
         }
-        setInterval(checkMedicationAlarms, 10000); // Her 10 saniyede kontrol et
+        setInterval(checkMedicationAlarms, 10000);
 
         function testNotificationBridge() {
             if (window.Android && window.Android.triggerNotification) {
                 window.Android.triggerNotification(
                     "💊 İlaçAI Hatırlatma Testi",
-                    "Tebrikler! Yukarıdan kayan bildirim ve titreşim başarıyla çalışıyor."
+                    "3 saniye yüksek titreşim ve yukarıdan kalıcı bildirim başarıyla tetiklendi."
                 );
-                showFastToast("Bildirim ve titreşim gönderildi!");
+                showFastToast("3 saniye titreşim ve kalıcı bildirim gönderildi!");
             } else if (window.Android && window.Android.vibrate) {
                 window.Android.vibrate();
-                showFastToast("Titreşim tetiklendi (Web önizleme modundasınız).");
+                showFastToast("Titreşim tetiklendi.");
             } else {
                 showFastToast("🔔 Test Bildirimi: İlaç saatiniz geldi!");
             }
         }
 
         // ======================================================================
-        // 3. GOOGLE / GMAIL GİRİŞİ & PROFİL (HESABIM) YÖNETİMİ
+        // 4. KULLANICI PROFİLİ & DATABASE EŞİTLEMESİ (APP SİLİNİP YÜKLENSE DE KORUNUR)
         // ======================================================================
-        function checkUserAuth() {
-            const email = localStorage.getItem("ilacai_user_email");
-            const name = localStorage.getItem("ilacai_user_name");
+        async function checkUserAuth() {
+            let email = localStorage.getItem("ilacai_user_email");
+            let name = localStorage.getItem("ilacai_user_name");
+
+            // Eğer telefonda yerel profil yoksa, veritabanından en son profili geri yüklemeyi dene!
+            if (!email) {
+                try {
+                    const res = await apiRequest("/api/profile/latest", "GET", null, 2500);
+                    if (res.ok && res.data && res.data.email) {
+                        email = res.data.email;
+                        name = res.data.name || "";
+                        localStorage.setItem("ilacai_user_email", email);
+                        if (name) localStorage.setItem("ilacai_user_name", name);
+                    }
+                } catch(e) {}
+            }
 
             if (!email) {
                 document.getElementById("loginOverlay").classList.add("active");
@@ -1115,7 +1189,12 @@
             }
             document.getElementById("loginOverlay").classList.remove("active");
             updateUserBadgeUI(email, name);
-            showFastToast("Giriş yapıldı. Hoş geldiniz!");
+            showFastToast("Giriş yapıldı. Profiliniz veritabanına kaydedildi.");
+
+            // Backend veritabanında kalıcı sakla
+            if (isOnline) {
+                apiRequest("/api/profile", "POST", { email: email, name: name || "" }).catch(() => {});
+            }
         }
 
         function updateUserBadgeUI(email, name) {
@@ -1126,7 +1205,6 @@
             if (profileEmailEl) profileEmailEl.innerText = email || "cihangir@gmail.com";
             if (profileInputEl) profileInputEl.value = name || "";
 
-            // Kullanıcı adı eklenmişse kullanıcı adı, eklenmemişse mailin @ öncesi kısmı
             if (name && name.trim()) {
                 badgeEl.innerText = name.trim();
             } else if (email) {
@@ -1137,275 +1215,364 @@
             }
         }
 
-        function openProfileModal() {
-            const email = localStorage.getItem("ilacai_user_email");
-            if (!email) {
-                document.getElementById("loginOverlay").classList.add("active");
-                return;
-            }
-            document.getElementById("profileModal").classList.add("active");
+        function openSettingsModal() {
+            document.getElementById("settingsModal").classList.add("active");
         }
-
-        function closeProfileModal() {
-            document.getElementById("profileModal").classList.remove("active");
+        function closeSettingsModal() {
+            document.getElementById("settingsModal").classList.remove("active");
         }
 
         function saveProfile() {
             const newName = document.getElementById("profileUsernameInput").value.trim();
+            const email = localStorage.getItem("ilacai_user_email") || "cihangir@gmail.com";
+            
             if (newName) {
                 localStorage.setItem("ilacai_user_name", newName);
             } else {
                 localStorage.removeItem("ilacai_user_name");
             }
-            const email = localStorage.getItem("ilacai_user_email");
             updateUserBadgeUI(email, newName);
-            closeProfileModal();
-            showFastToast("Profil bilgileriniz güncellendi.");
+            closeSettingsModal();
+            showFastToast("Profil kaydedildi ve veritabanına eşitlendi.");
+
+            if (isOnline) {
+                apiRequest("/api/profile", "POST", { email: email, name: newName }).catch(() => {});
+            }
         }
 
         function handleLogout() {
             localStorage.removeItem("ilacai_user_email");
             localStorage.removeItem("ilacai_user_name");
-            closeProfileModal();
+            closeSettingsModal();
             document.getElementById("loginOverlay").classList.add("active");
             showFastToast("Çıkış yapıldı.");
         }
 
         // ======================================================================
-        // 4. CHATGPT TARZI ASİSTAN (EPHEMERAL - HER AÇILIŞTA SIFIRLANIR)
+        // 5. İLAÇ EKLE: 4 ALAN VE 4 KATEGORİ ZORUNLULUĞU KONTROLÜ
         // ======================================================================
-        // Ephemeral in-memory chat messages (localStorage'a kaydedilmez!)
-        let chatSession = [];
+        function selectCategory(catName, el) {
+            document.querySelectorAll(".category-chip").forEach(c => c.classList.remove("selected"));
+            el.classList.add("selected");
+            document.getElementById("medCategoryInput").value = catName;
+        }
 
-        function initAssistantChat() {
-            chatSession = [
-                {
-                    sender: "assistant",
-                    text: "Merhaba! 👋 Ben **İlaçAI Akıllı Asistanınızım**.<br><br>Sisteminize eklediğiniz ilaçların prospektüs bilgileriyle ilgili sorularınızı bana sorabilirsiniz. Size nasıl yardımcı olabilirim?"
+        function handleSaveMed(e) {
+            e.preventDefault();
+            const name = document.getElementById("medName").value.trim();
+            const dosage = document.getElementById("medDosage").value.trim();
+            const instructions = document.getElementById("medInstructions").value.trim();
+            const times = document.getElementById("medTimes").value.trim();
+            const category = document.getElementById("medCategoryInput").value.trim();
+
+            // Zorunlu alan kontrolü (biri bile boşsa uyarı ver!)
+            if (!name || !dosage || !instructions || !times || !category) {
+                if (window.Android && window.Android.vibrate) {
+                    try { window.Android.vibrate(); } catch(err) {}
                 }
-            ];
-            renderChatMessages();
-            updateQuickChips();
-        }
-
-        function resetChatMessages() {
-            initAssistantChat();
-            showFastToast("Sohbet geçmişi temizlendi.");
-        }
-
-        function renderChatMessages() {
-            const container = document.getElementById("chatMessagesContainer");
-            if (!container) return;
-
-            let html = "";
-            chatSession.forEach((msg, idx) => {
-                if (msg.sender === "user") {
-                    html += `
-                        <div class="chat-msg-row user">
-                            <div class="chat-bubble user">
-                                ${escapeHtml(msg.text)}
-                            </div>
-                            <div class="chat-avatar">👤</div>
-                        </div>
-                    `;
-                } else {
-                    html += `
-                        <div class="chat-msg-row assistant">
-                            <div class="chat-avatar ai">🌿</div>
-                            <div class="chat-bubble assistant">
-                                ${formatAssistantText(msg.text)}
-                                ${msg.warning ? `<div class="chat-warning-box">${msg.warning}</div>` : ''}
-                                ${msg.source ? `<div class="chat-source-tag">📚 Kaynak: ${msg.source}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-
-            container.innerHTML = html;
-            container.scrollTop = container.scrollHeight;
-        }
-
-        function formatAssistantText(text) {
-            if (!text) return "";
-            // Basit Markdown formatlaması (**kalın**, yeni satırlar, madde işaretleri)
-            let formatted = text
-                .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
-                .replace(/\*(.*?)\*/g, '<i>$1</i>')
-                .replace(/\n\n/g, '<br><br>')
-                .replace(/\n/g, '<br>');
-            return formatted;
-        }
-
-        function escapeHtml(str) {
-            return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        }
-
-        function updateQuickChips() {
-            const chipsBox = document.getElementById("quickChipsContainer");
-            if (!chipsBox) return;
-
-            const meds = getStoredAllMeds();
-            let chips = [];
-
-            if (meds.length > 0) {
-                meds.forEach(m => {
-                    chips.push(`${m.name} ne zaman alınır?`);
-                    chips.push(`${m.name} aç mı tok mu?`);
-                    chips.push(`${m.name} yan etkileri nelerdir?`);
-                });
-            } else {
-                chips = [
-                    "Paxera nasıl kullanılır?",
-                    "Parol aç mı tok mu?",
-                    "İlaçlarımı nasıl kaydederim?"
-                ];
+                alert("⚠️ Lütfen formdaki tüm alanları (İlaç Adı, Dozaj, Kullanım Durumu, Saat ve Kategori) eksiksiz doldurunuz/seçiniz!");
+                showFastToast("⚠️ Tüm 5 sorunun doldurulması zorunludur!");
+                return;
             }
 
-            let html = "";
-            chips.slice(0, 6).forEach(chip => {
-                html += `<div class="quick-chip" onclick="askQuickChip('${chip}')">💬 ${chip}</div>`;
-            });
-            chipsBox.innerHTML = html;
-        }
-
-        function askQuickChip(text) {
-            document.getElementById("chatInputField").value = text;
-            sendChatQuestion();
-        }
-
-        async function sendChatQuestion() {
-            const input = document.getElementById("chatInputField");
-            const q = input.value.trim();
-            if (!q) return;
-
-            input.value = "";
-
-            // 1. Kullanıcı mesajını ekle
-            chatSession.push({ sender: "user", text: q });
-            renderChatMessages();
-
-            // 2. Yükleniyor baloncuğu ekle
-            const container = document.getElementById("chatMessagesContainer");
-            const loadingId = "loadingMsgRow";
-            container.innerHTML += `
-                <div class="chat-msg-row assistant" id="${loadingId}">
-                    <div class="chat-avatar ai">🌿</div>
-                    <div class="chat-bubble assistant">
-                        <span style="font-size:0.95rem; color:#475569; margin-right:4px;">Asistan prospektüsü inceliyor</span>
-                        <span class="typing-dots">
-                            <span class="typing-dot"></span>
-                            <span class="typing-dot"></span>
-                            <span class="typing-dot"></span>
-                        </span>
-                    </div>
-                </div>
-            `;
-            container.scrollTop = container.scrollHeight;
-
-            const removeLoading = () => {
-                const el = document.getElementById(loadingId);
-                if (el) el.remove();
+            const payload = {
+                id: Date.now(),
+                name: name,
+                dosage: dosage,
+                instructions: instructions,
+                times: times,
+                category: category,
+                is_active: true
             };
 
-            // 3. SADECE YÜKLENEN İLAÇLAR KONTROLÜ
-            const registeredMeds = getStoredAllMeds();
-            if (!registeredMeds || registeredMeds.length === 0) {
-                removeLoading();
-                chatSession.push({
-                    sender: "assistant",
-                    text: "⚠️ **Sisteminizde Kayıtlı İlaç Bulunmuyor**\n\nİlaçAI Asistanı yalnızca sisteminize eklediğiniz ilaçların prospektüs bilgileri hakkında güvenli bilgi vermektedir.\n\nLütfen önce alt menüdeki **'İlaç Ekle'** sekmesinden ilacınızı (örn: Paxera, Parol vb.) kaydediniz."
+            const timeList = times.split(",").map(t => t.trim()).filter(Boolean);
+            let currentDoses = getStoredDoses();
+            timeList.forEach((t, idx) => {
+                currentDoses.push({
+                    dose_id: Date.now() + idx,
+                    medication_id: payload.id,
+                    medication_name: name,
+                    dosage: dosage,
+                    instructions: instructions,
+                    scheduled_time: t,
+                    status: "BEKLIYOR",
+                    taken_at: null
                 });
-                renderChatMessages();
-                return;
+            });
+            currentDoses.sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
+            saveStoredDoses(currentDoses);
+
+            let allMeds = getStoredAllMeds();
+            allMeds.push(payload);
+            localStorage.setItem("cached_all_meds", JSON.stringify(allMeds));
+
+            document.getElementById("addMedForm").reset();
+            document.querySelectorAll(".category-chip").forEach(c => c.classList.remove("selected"));
+            document.getElementById("medCategoryInput").value = "";
+            showFastToast(`✅ ${name} başarıyla kaydedildi!`);
+
+            switchTab('tab-today', document.querySelector(".nav-item"));
+
+            if (isOnline) {
+                apiRequest("/api/medications", "POST", payload).catch(() => {});
             }
-
-            const lowerQ = q.toLowerCase();
-            const medNames = registeredMeds.map(m => m.name.toLowerCase());
-            
-            // Kullanıcı kayıtlı ilaçlarından birini mi soruyor?
-            const matchedMed = registeredMeds.find(m => lowerQ.includes(m.name.toLowerCase()));
-            const isGeneralMedInquiry = lowerQ.includes("ilac") || lowerQ.includes("ilaç") || lowerQ.includes("yan etki") || lowerQ.includes("doz") || lowerQ.includes("saat") || lowerQ.includes("doktor") || lowerQ.includes("ne zaman");
-
-            // Eğer soru kayıtlı hiçbir ilacı içermiyorsa ve soru bariz başka bir ilaç ismi içeriyorsa kullanıcıyı nazikçe uyar
-            if (!matchedMed && !isGeneralMedInquiry) {
-                removeLoading();
-                const registeredNamesStr = registeredMeds.map(m => m.name).join(", ");
-                chatSession.push({
-                    sender: "assistant",
-                    text: `⚠️ **Yalnızca Kayıtlı İlaçlarınız Taranabilir**\n\nSorduğunuz soru sisteminize eklediğiniz ilaçlarla eşleşmedi.\n\nŞu anda sisteminizde kayıtlı olan ilaçlarınız: **${registeredNamesStr}**\n\nLütfen kayıtlı ilaçlarınızdan biriyle ilgili bir soru sorunuz veya yeni ilacınızı **'İlaç Ekle'** bölümünden ekleyiniz.`
-                });
-                renderChatMessages();
-                return;
-            }
-
-            // 4. İNTERNET / SUNUCU BAĞLANTISI KONTROLÜ
-            if (!isOnline) {
-                removeLoading();
-                chatSession.push({
-                    sender: "assistant",
-                    text: `⚠️ **İnternet / Sunucu Bağlantısı Yok!**\n\nAsistanın ilacınızın prospektüsünü inceleyip size detaylı yanıt verebilmesi için lütfen internete ve bilgisayarınızdaki sunucuya bağlı olduğunuzdan emin olunuz.\n\n*(Bilgisayarınızda **python baslat.py** açık olmalıdır).*`
-                });
-                renderChatMessages();
-                return;
-            }
-
-            // 5. İNTERNET VAR: PROSPEKTÜS BİLGİSİYLE YANIT VER (RAG API)
-            try {
-                const res = await apiRequest("/api/rag/ask", "POST", { question: q }, 25000);
-                removeLoading();
-
-                if (res.ok && res.data && res.data.answer) {
-                    const data = res.data;
-                    const sourcesStr = data.sources && data.sources.length ? data.sources.join(", ") : (matchedMed ? `${matchedMed.name} Prospektüsü` : "İlaç Prospektüsü");
-                    chatSession.push({
-                        sender: "assistant",
-                        text: data.answer,
-                        source: sourcesStr
-                    });
-                } else {
-                    // API yanıt veremezse
-                    chatSession.push({
-                        sender: "assistant",
-                        text: "Sunucudan yanıt alınamadı. Lütfen bilgisayarınızdaki API sunucusunun açık olduğunu kontrol ediniz."
-                    });
-                }
-            } catch (err) {
-                removeLoading();
-                chatSession.push({
-                    sender: "assistant",
-                    text: `⚠️ **Sunucuya Ulaşılamadı**\n\nLütfen internet bağlantınızı ve bilgisayarınızda **python baslat.py** dosyasının çalıştığını kontrol ediniz.`
-                });
-            }
-
-            renderChatMessages();
         }
 
         // ======================================================================
-        // 5. UYGULAMA BAŞLATMA & VERİ YÖNETİMİ
+        // 6. ASİSTAN: İLAÇ SEÇİMİ, 3 SEÇENEK VE MOBİL KİTAP GÖRÜNÜMÜ
         // ======================================================================
-        window.onload = function() {
-            document.getElementById("serverUrlInput").value = API_BASE;
-            
-            // Kullanıcı kontrolü
-            checkUserAuth();
+        function renderAssistantMedSelector() {
+            const scrollBox = document.getElementById("assistantMedScroll");
+            if (!scrollBox) return;
 
-            // Anlık UI dozlarını yükle
-            renderDoses(getStoredDoses());
+            const meds = getStoredAllMeds();
+            if (!meds || meds.length === 0) {
+                scrollBox.innerHTML = `<div style="color:var(--text-muted); font-size:0.95rem; padding:8px;">Kayıtlı ilacınız yok. Lütfen 'İlaç Ekle' sekmesinden ilacınızı ekleyiniz.</div>`;
+                selectedMedForAssistant = null;
+                return;
+            }
 
-            // Asistan sohbetini başlat (ephemeral)
-            initAssistantChat();
+            if (!selectedMedForAssistant) {
+                selectedMedForAssistant = meds[0];
+            }
 
-            // Sunucuya bağlanmayı dene
-            detectAndConnectBackend();
+            let html = "";
+            meds.forEach(m => {
+                const isActive = selectedMedForAssistant && selectedMedForAssistant.id === m.id;
+                html += `
+                    <div class="med-pill-btn ${isActive ? 'active' : ''}" onclick="selectMedForAssistant(${m.id})">
+                        <span>💊</span>
+                        <span>${m.name}</span>
+                        <small style="opacity:0.8;">(${m.dosage || ''})</small>
+                    </div>
+                `;
+            });
+            scrollBox.innerHTML = html;
+        }
 
-            // Arka planda sunucuyu takip et
-            setInterval(() => {
-                if (!isOnline) {
-                    detectAndConnectBackend();
+        function selectMedForAssistant(medId) {
+            const meds = getStoredAllMeds();
+            const found = meds.find(m => m.id === medId);
+            if (found) {
+                selectedMedForAssistant = found;
+                renderAssistantMedSelector();
+                closeBookContainer();
+            }
+        }
+
+        // SEÇENEK 1: PROSPEKTÜSÜ OKU (İlk seferde indirilir ve yerelde saklanır!)
+        async function handleProspektusOku() {
+            if (!selectedMedForAssistant) {
+                showFastToast("Lütfen önce bir ilaç seçiniz.");
+                return;
+            }
+            const medName = selectedMedForAssistant.name;
+            const cacheKey = `prospektus_text_${medName.toLowerCase()}`;
+
+            // 1. Önbellekte varsa ANINDA (0ms) kitabı aç!
+            const cachedContent = localStorage.getItem(cacheKey);
+            if (cachedContent) {
+                openBookView(`${medName} Prospektüsü`, cachedContent);
+                return;
+            }
+
+            // 2. İnternet / Sunucu kontrolü
+            if (!isOnline) {
+                showFastToast("⚠️ İnternet veya sunucu bağlantısı yok!");
+                alert("⚠️ İnternet bağlantısı yok!\nProspektüsü ilk kez indirebilmek için lütfen internete ve bilgisayarınızdaki sunucuya bağlanınız.");
+                return;
+            }
+
+            // 3. İnternetten indir ve yerelde sakla
+            showFastToast(`${medName} prospektüsü indiriliyor...`);
+            try {
+                const res = await apiRequest(`/api/prospektus/read/${encodeURIComponent(medName)}`, "GET");
+                if (res.ok && res.data && res.data.content) {
+                    localStorage.setItem(cacheKey, res.data.content);
+                    openBookView(`${medName} Prospektüsü`, res.data.content);
+                } else {
+                    showFastToast("Prospektüs dosyası sunucudan alınamadı.");
                 }
-            }, 5000);
-        };
+            } catch(e) {
+                showFastToast("İndirme hatası. Lütfen sunucunuzu kontrol ediniz.");
+            }
+        }
+
+        // SEÇENEK 2: PROSPEKTÜSÜN ÖZETİNİ VER (Qwen 2.5:1.5b Yapay Zeka Özeti)
+        async function handleProspektusOzet() {
+            if (!selectedMedForAssistant) {
+                showFastToast("Lütfen önce bir ilaç seçiniz.");
+                return;
+            }
+            const medName = selectedMedForAssistant.name;
+            const cacheKey = `prospektus_ozet_${medName.toLowerCase()}`;
+
+            // Önbellekte varsa hemen aç
+            const cachedOzet = localStorage.getItem(cacheKey);
+            if (cachedOzet) {
+                openBookView(`${medName} - Yapay Zeka Özeti`, cachedOzet);
+                return;
+            }
+
+            if (!isOnline) {
+                showFastToast("⚠️ İnternet / Sunucu bağlantısı yok!");
+                alert("⚠️ İnternet / Sunucu bağlantısı yok!\nYapay zeka özetini oluşturabilmek için lütfen bilgisayarınızda python baslat.py çalıştırınız.");
+                return;
+            }
+
+            showFastToast("🤖 Qwen 2.5 özet hazırlıyor... Lütfen bekleyiniz.");
+            try {
+                const res = await apiRequest("/api/prospektus/summarize", "POST", { medication_name: medName }, 35000);
+                if (res.ok && res.data) {
+                    const d = res.data;
+                    const bookFormatted = `
+📖 **${medName} Yapay Zeka Klinik Özeti**
+
+${d.summary}
+
+---
+
+⏰ **Kullanım ve Saat Bilgisi:**
+${d.usage_guide}
+
+---
+
+⚠️ **Önemli Hatırlatmalar:**
+${d.warnings}
+                    `.trim();
+
+                    localStorage.setItem(cacheKey, bookFormatted);
+                    openBookView(`${medName} - Yapay Zeka Özeti`, bookFormatted);
+                } else {
+                    showFastToast("Özet oluşturulamadı.");
+                }
+            } catch(e) {
+                showFastToast("Sunucuya ulaşılamadı.");
+            }
+        }
+
+        // SEÇENEK 3: İLACIN ÖZELLİKLERİ (3 Ayrı Pencere: Faydaları, Zararları, Eksiklik Belirtileri)
+        async function handleIlacOzellikleri() {
+            if (!selectedMedForAssistant) {
+                showFastToast("Lütfen önce bir ilaç seçiniz.");
+                return;
+            }
+            const medName = selectedMedForAssistant.name;
+            const cacheKey = `ilac_ozellikleri_${medName.toLowerCase()}`;
+
+            // Önbellekten kontrol et
+            const cachedFacts = localStorage.getItem(cacheKey);
+            if (cachedFacts) {
+                renderFactsWindows(medName, JSON.parse(cachedFacts));
+                return;
+            }
+
+            if (!isOnline) {
+                showFastToast("⚠️ İnternet / Sunucu bağlantısı yok!");
+                alert("⚠️ İnternet bağlantısı yok!\nİlaç ve takviye özelliklerini internetten çekebilmek için lütfen internete bağlanınız.");
+                return;
+            }
+
+            showFastToast(`${medName} özellikleri çekiliyor...`);
+            try {
+                const res = await apiRequest(`/api/medications/drug-facts?name=${encodeURIComponent(medName)}`, "GET");
+                if (res.ok && res.data) {
+                    localStorage.setItem(cacheKey, JSON.stringify(res.data));
+                    renderFactsWindows(medName, res.data);
+                } else {
+                    showFastToast("Bilgi alınamadı.");
+                }
+            } catch(e) {
+                showFastToast("Sunucu bağlantı hatası.");
+            }
+        }
+
+        function renderFactsWindows(medName, data) {
+            const container = document.getElementById("bookContainer");
+            const titleEl = document.getElementById("bookTitle");
+            const bodyEl = document.getElementById("bookContent");
+
+            titleEl.innerText = `🔬 ${medName} - Farmakolojik Özellikleri`;
+            
+            const benefitsHtml = (data.benefits || []).map(b => `<li>${b}</li>`).join("");
+            const harmsHtml = (data.harms || []).map(h => `<li>${h}</li>`).join("");
+            const defHtml = (data.deficiency_symptoms || []).map(d => `<li>${d}</li>`).join("");
+
+            bodyEl.innerHTML = `
+                <!-- PENCERE 1: FAYDALARI -->
+                <div class="facts-window benefits">
+                    <div class="facts-window-title" style="color:#15803d;">
+                        <span>🟢</span> 1. Faydaları ve Klinik Etkileri
+                    </div>
+                    <ul>${benefitsHtml}</ul>
+                </div>
+
+                <!-- PENCERE 2: GEREKSİZ KULLANIM ZARARLARI -->
+                <div class="facts-window harms">
+                    <div class="facts-window-title" style="color:#b91c1c;">
+                        <span>🔴</span> 2. Gereksiz veya Aşırı Kullanım Zararları
+                    </div>
+                    <ul>${harmsHtml}</ul>
+                </div>
+
+                <!-- PENCERE 3: EKSİKLİK BELİRTİLERİ -->
+                <div class="facts-window deficiency">
+                    <div class="facts-window-title" style="color:#b45309;">
+                        <span>🟡</span> 3. Eksiklik veya Yetersizlik Belirtileri
+                    </div>
+                    <ul>${defHtml}</ul>
+                </div>
+
+                <div style="font-size:0.85rem; color:var(--text-muted); margin-top:14px; text-align:center;">
+                    ⚠️ Bilgiler tıp kaynakları ve prospektüs veri tabanından derlenmiştir. Doktor önerisi esastır.
+                </div>
+            `;
+
+            container.classList.add("active");
+            container.scrollIntoView({ behavior: "smooth" });
+        }
+
+        function openBookView(title, rawContent) {
+            const container = document.getElementById("bookContainer");
+            const titleEl = document.getElementById("bookTitle");
+            const bodyEl = document.getElementById("bookContent");
+
+            titleEl.innerText = title;
+
+            // Mobil kitap tarzı ferah biçimlendirme
+            let formatted = rawContent
+                .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+                .replace(/\*(.*?)\*/g, '<i>$1</i>')
+                .replace(/---/g, '<hr style="border:none; border-top:1.5px solid var(--border); margin:18px 0;">');
+
+            bodyEl.innerHTML = `<div style="font-size:1.15rem; line-height:1.75;">${formatted}</div>`;
+            container.classList.add("active");
+            container.scrollIntoView({ behavior: "smooth" });
+        }
+
+        function closeBookContainer() {
+            const container = document.getElementById("bookContainer");
+            if (container) container.classList.remove("active");
+        }
+
+        // ======================================================================
+        // 7. MENÜ VE DOZ YÖNETİMİ (0ms Hızlı Tepki)
+        // ======================================================================
+        function switchTab(tabId, el) {
+            // Anında DOM class değişimi (0ms gecikme)
+            const contents = document.querySelectorAll(".tab-content");
+            for (let i = 0; i < contents.length; i++) contents[i].classList.remove("active");
+            
+            const navs = document.querySelectorAll(".nav-item");
+            for (let i = 0; i < navs.length; i++) navs[i].classList.remove("active");
+
+            document.getElementById(tabId).classList.add("active");
+            if (el) el.classList.add("active");
+
+            if (tabId === "tab-today") renderDoses(getStoredDoses());
+            if (tabId === "tab-meds") loadAllMeds();
+            if (tabId === "tab-assistant") renderAssistantMedSelector();
+        }
 
         function showFastToast(msg) {
             const t = document.getElementById("toastBox");
@@ -1428,7 +1595,226 @@
             localStorage.setItem("cached_today_doses", JSON.stringify(doses));
         }
 
-        // Fast Unified API Request
+        function getStoredAllMeds() {
+            try {
+                const s = localStorage.getItem("cached_all_meds");
+                if (s) return JSON.parse(s);
+            } catch(e) {}
+            return [
+                { id: 1, name: "Paxera", dosage: "20 mg", instructions: "Tok karnına", times: "09:00", category: "Reçeteli İlaç" },
+                { id: 2, name: "Parol", dosage: "500 mg", instructions: "Tok karnına", times: "13:00", category: "Ağrı Kesici" },
+                { id: 3, name: "Coraspin", dosage: "100 mg", instructions: "Tok karnına", times: "21:00", category: "Reçeteli İlaç" }
+            ];
+        }
+
+        function renderDoses(doses) {
+            const container = document.getElementById("dosesContainer");
+            if (!container) return;
+            if (!doses || doses.length === 0) {
+                doses = DEFAULT_SAMPLE_DOSES;
+            }
+
+            const total = doses.length;
+            const taken = doses.filter(d => d.status === "ALINDI").length;
+            updateProgress(taken, total);
+
+            let html = "";
+            doses.forEach(dose => {
+                const isTaken = dose.status === "ALINDI";
+                const instructions = dose.instructions || "Tok karnına";
+                const badgeClass = instructions.includes("aç") ? "badge-ac" : (instructions.includes("fark") ? "badge-fark" : "badge-tok");
+                const badgeIcon = instructions.includes("aç") ? "🥣" : "🍽️";
+
+                html += `
+                    <div class="dose-card ${isTaken ? 'taken' : 'pending'}" id="doseCard-${dose.dose_id}">
+                        <div class="dose-header">
+                            <span class="dose-time">⏰ ${dose.scheduled_time}</span>
+                            <span style="font-weight:800; color:${isTaken ? 'var(--primary-light)' : 'var(--text-muted)'}; font-size:1.15rem;" id="doseStatusText-${dose.dose_id}">
+                                ${isTaken ? '✅ ALINDI' : '⏳ Bekliyor'}
+                            </span>
+                        </div>
+                        <div class="dose-title" id="doseTitle-${dose.dose_id}" style="${isTaken ? 'text-decoration: line-through; opacity:0.8;' : ''}">
+                            ${dose.medication_name} <span class="dose-dosage">(${dose.dosage || ''})</span>
+                        </div>
+                        <span class="badge ${badgeClass}">${badgeIcon} ${instructions}</span>
+                        
+                        <div id="doseBtnBox-${dose.dose_id}">
+                            ${!isTaken ? `
+                                <button class="btn btn-take" onclick="takeDose(${dose.dose_id}, '${dose.medication_name}')">
+                                    İlacımı Aldım ✅
+                                </button>
+                            ` : `
+                                <button class="btn btn-undo" onclick="undoDose(${dose.dose_id}, '${dose.medication_name}')">
+                                    ↩️ Yanlışlıkla Bastım (Geri Al)
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function updateProgress(taken, total) {
+            const sumEl = document.getElementById("progressSummary");
+            const barEl = document.getElementById("progressBarFill");
+            if (!sumEl || !barEl) return;
+            if (total === 0) {
+                sumEl.innerText = "Planlanmış İlaç Yok";
+                barEl.style.width = "0%";
+            } else {
+                const pct = Math.round((taken / total) * 100);
+                sumEl.innerHTML = taken === total ? "🎉 Harika! Bugünün Tüm Dozları Alındı!" : `Bugün: <b>${total}</b> dozun <b>${taken}</b> tanesi alındı (%${pct})`;
+                barEl.style.width = `${pct}%`;
+            }
+        }
+
+        function takeDose(doseId, medName) {
+            if (window.Android && window.Android.vibrate) {
+                try { window.Android.vibrate(); } catch(e) {}
+            }
+
+            const card = document.getElementById(`doseCard-${doseId}`);
+            if (card) {
+                card.className = "dose-card taken";
+                const stText = document.getElementById(`doseStatusText-${doseId}`);
+                if (stText) {
+                    stText.innerText = "✅ ALINDI";
+                    stText.style.color = "var(--primary-light)";
+                }
+                const title = document.getElementById(`doseTitle-${doseId}`);
+                if (title) {
+                    title.style.textDecoration = "line-through";
+                    title.style.opacity = "0.8";
+                }
+                const btnBox = document.getElementById(`doseBtnBox-${doseId}`);
+                if (btnBox) {
+                    btnBox.innerHTML = `
+                        <button class="btn btn-undo" onclick="undoDose(${doseId}, '${medName}')">
+                            ↩️ Yanlışlıkla Bastım (Geri Al)
+                        </button>
+                    `;
+                }
+            }
+
+            showFastToast(`Şifa olsun! ${medName} alındı olarak kaydedildi.`);
+
+            let doses = getStoredDoses();
+            doses = doses.map(d => {
+                if (d.dose_id === doseId) {
+                    return { ...d, status: "ALINDI", taken_at: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) };
+                }
+                return d;
+            });
+            saveStoredDoses(doses);
+            updateProgress(doses.filter(d => d.status === "ALINDI").length, doses.length);
+
+            if (isOnline) {
+                apiRequest(`/api/doses/${doseId}/take`, "POST").catch(() => {});
+            }
+        }
+
+        function undoDose(doseId, medName) {
+            const card = document.getElementById(`doseCard-${doseId}`);
+            if (card) {
+                card.className = "dose-card pending";
+                const stText = document.getElementById(`doseStatusText-${doseId}`);
+                if (stText) {
+                    stText.innerText = "⏳ Bekliyor";
+                    stText.style.color = "var(--text-muted)";
+                }
+                const title = document.getElementById(`doseTitle-${doseId}`);
+                if (title) {
+                    title.style.textDecoration = "none";
+                    title.style.opacity = "1";
+                }
+                const btnBox = document.getElementById(`doseBtnBox-${doseId}`);
+                if (btnBox) {
+                    btnBox.innerHTML = `
+                        <button class="btn btn-take" onclick="takeDose(${doseId}, '${medName}')">
+                            İlacımı Aldım ✅
+                        </button>
+                    `;
+                }
+            }
+
+            showFastToast("Doz durumu geri alındı.");
+
+            let doses = getStoredDoses();
+            doses = doses.map(d => {
+                if (d.dose_id === doseId) {
+                    return { ...d, status: "BEKLIYOR", taken_at: null };
+                }
+                return d;
+            });
+            saveStoredDoses(doses);
+            updateProgress(doses.filter(d => d.status === "ALINDI").length, doses.length);
+
+            if (isOnline) {
+                apiRequest(`/api/doses/${doseId}/undo`, "POST").catch(() => {});
+            }
+        }
+
+        async function loadAllMeds() {
+            const list = document.getElementById("allMedsList");
+            let meds = getStoredAllMeds();
+
+            if (isOnline) {
+                try {
+                    const res = await apiRequest("/api/medications", "GET");
+                    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+                        meds = res.data;
+                        localStorage.setItem("cached_all_meds", JSON.stringify(meds));
+                    }
+                } catch(e) {}
+            }
+
+            if (!meds || meds.length === 0) {
+                list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
+                return;
+            }
+
+            let html = "";
+            meds.forEach(m => {
+                html += `
+                    <div style="background:var(--card-bg); border:2px solid var(--border-card); border-radius:14px; padding:16px; margin-bottom:12px;" id="medCard-${m.id}">
+                        <div style="font-size:1.3rem; font-weight:800; color:var(--primary-light);">${m.name} <span style="font-size:1.05rem; color:var(--text-muted);">(${m.dosage || ''})</span></div>
+                        <div style="margin-top:4px; font-size:1rem; color:var(--text-main);"><b>Saat:</b> ${m.times} | <b>Kategori:</b> ${m.category || 'Belirtilmedi'}</div>
+                        <button class="btn btn-undo" style="border-color:#fca5a5; color:#dc2626; margin-top:8px; min-height:38px;" onclick="deleteMed(${m.id}, '${m.name}')">
+                            🗑️ Bu İlacı Sil
+                        </button>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        function deleteMed(id, name) {
+            const el = document.getElementById(`medCard-${id}`);
+            if (el) el.remove();
+
+            showFastToast(`${name} silindi.`);
+
+            let meds = getStoredAllMeds().filter(m => m.id !== id);
+            localStorage.setItem("cached_all_meds", JSON.stringify(meds));
+
+            let doses = getStoredDoses().filter(d => d.medication_id !== id);
+            saveStoredDoses(doses);
+
+            if (selectedMedForAssistant && selectedMedForAssistant.id === id) {
+                selectedMedForAssistant = meds[0] || null;
+            }
+            renderAssistantMedSelector();
+
+            if (isOnline) {
+                apiRequest(`/api/medications/${id}`, "DELETE").catch(() => {});
+            }
+        }
+
+        // ======================================================================
+        // 8. HIZLI API BAĞLANTISI VE ARKA PLAN SAĞLIK KONTROLÜ
+        // ======================================================================
         async function apiRequest(endpoint, method = "GET", bodyData = null, timeoutMs = 5000) {
             const url = `${API_BASE}${endpoint}`;
             const controller = new AbortController();
@@ -1495,35 +1881,12 @@
                 API_BASE = winner;
                 localStorage.setItem("ilacai_api_url", winner);
                 isOnline = true;
-                const modeName = winner.includes("127.0.0.1") || winner.includes("localhost") ? "USB" : "Wi-Fi";
-                updateStatus(true, modeName);
                 document.getElementById("serverUrlInput").value = winner;
-                loadTodayDoses();
-                loadAllMeds();
             } catch (err) {
                 isOnline = false;
-                updateStatus(false, "Çevrimdışı");
             }
         }
 
-        function updateStatus(online, text) {
-            const dot = document.getElementById("statusDot");
-            const lbl = document.getElementById("statusText");
-            if (dot) dot.className = online ? "dot-status dot-online" : "dot-status dot-offline";
-            if (lbl) lbl.innerText = text;
-
-            const notice = document.getElementById("offlineNotice");
-            if (notice) {
-                notice.style.display = online ? "none" : "block";
-            }
-        }
-
-        function openSettingsModal() {
-            document.getElementById("settingsModal").classList.add("active");
-        }
-        function closeSettingsModal() {
-            document.getElementById("settingsModal").classList.remove("active");
-        }
         function selectServerPreset(url) {
             document.getElementById("serverUrlInput").value = url;
             saveServerUrl();
@@ -1533,377 +1896,29 @@
             if (val) {
                 API_BASE = val;
                 localStorage.setItem("ilacai_api_url", val);
-                closeSettingsModal();
                 showFastToast("Sunucu adresi güncellendi");
                 detectAndConnectBackend();
             }
         }
 
-        // Menü Geçişi
-        function switchTab(tabId, el) {
-            const contents = document.querySelectorAll(".tab-content");
-            for (let i = 0; i < contents.length; i++) contents[i].classList.remove("active");
+        // ======================================================================
+        // 9. BAŞLATMA
+        // ======================================================================
+        window.onload = function() {
+            initTheme();
+            document.getElementById("serverUrlInput").value = API_BASE;
             
-            const navs = document.querySelectorAll(".nav-item");
-            for (let i = 0; i < navs.length; i++) navs[i].classList.remove("active");
-
-            document.getElementById(tabId).classList.add("active");
-            if (el) el.classList.add("active");
-
-            if (tabId === "tab-today") loadTodayDoses();
-            if (tabId === "tab-meds") loadAllMeds();
-            if (tabId === "tab-assistant") updateQuickChips();
-        }
-
-        // Bugünün Dozlarını Yükle
-        async function loadTodayDoses() {
-            if (isOnline) {
-                try {
-                    const res = await apiRequest("/api/doses/today", "GET");
-                    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
-                        saveStoredDoses(res.data);
-                        renderDoses(res.data);
-                        return;
-                    }
-                } catch (err) {
-                    isOnline = false;
-                    updateStatus(false, "Çevrimdışı");
-                }
-            }
+            checkUserAuth();
             renderDoses(getStoredDoses());
-        }
+            renderAssistantMedSelector();
+            detectAndConnectBackend();
 
-        function renderDoses(doses) {
-            const container = document.getElementById("dosesContainer");
-            if (!container) return;
-            if (!doses || doses.length === 0) {
-                doses = DEFAULT_SAMPLE_DOSES;
-            }
-
-            const total = doses.length;
-            const taken = doses.filter(d => d.status === "ALINDI").length;
-            updateProgress(taken, total);
-
-            let html = "";
-            doses.forEach(dose => {
-                const isTaken = dose.status === "ALINDI";
-                const instructions = dose.instructions || "Tok karnına";
-                const badgeClass = instructions.includes("aç") ? "badge-ac" : (instructions.includes("fark") ? "badge-fark" : "badge-tok");
-                const badgeIcon = instructions.includes("aç") ? "🥣" : "🍽️";
-
-                html += `
-                    <div class="dose-card ${isTaken ? 'taken' : 'pending'}" id="doseCard-${dose.dose_id}">
-                        <div class="dose-header">
-                            <span class="dose-time">⏰ ${dose.scheduled_time}</span>
-                            <span style="font-weight:800; color:${isTaken ? 'var(--primary)' : '#64748b'}; font-size:1.15rem;" id="doseStatusText-${dose.dose_id}">
-                                ${isTaken ? '✅ ALINDI' : '⏳ Bekliyor'}
-                            </span>
-                        </div>
-                        <div class="dose-title" id="doseTitle-${dose.dose_id}" style="${isTaken ? 'text-decoration: line-through; opacity:0.8;' : ''}">
-                            ${dose.medication_name} <span class="dose-dosage">(${dose.dosage || ''})</span>
-                        </div>
-                        <span class="badge ${badgeClass}">${badgeIcon} ${instructions}</span>
-                        
-                        <div id="doseBtnBox-${dose.dose_id}">
-                            ${!isTaken ? `
-                                <button class="btn btn-take" onclick="takeDose(${dose.dose_id}, '${dose.medication_name}')">
-                                    İlacımı Aldım ✅
-                                </button>
-                            ` : `
-                                <button class="btn btn-undo" onclick="undoDose(${dose.dose_id}, '${dose.medication_name}')">
-                                    ↩️ Yanlışlıkla Bastım (Geri Al)
-                                </button>
-                            `}
-                        </div>
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-        }
-
-        function updateProgress(taken, total) {
-            const sumEl = document.getElementById("progressSummary");
-            const barEl = document.getElementById("progressBarFill");
-            if (!sumEl || !barEl) return;
-            if (total === 0) {
-                sumEl.innerText = "Planlanmış İlaç Yok";
-                barEl.style.width = "0%";
-            } else {
-                const pct = Math.round((taken / total) * 100);
-                sumEl.innerHTML = taken === total ? "🎉 Harika! Bugünün Tüm Dozları Alındı!" : `Bugün: <b>${total}</b> dozun <b>${taken}</b> tanesi alındı (%${pct})`;
-                barEl.style.width = `${pct}%`;
-            }
-        }
-
-        // "İlacımı Aldım" İşlemi
-        function takeDose(doseId, medName) {
-            if (window.Android && window.Android.vibrate) {
-                try { window.Android.vibrate(); } catch(e) {}
-            }
-
-            const card = document.getElementById(`doseCard-${doseId}`);
-            if (card) {
-                card.className = "dose-card taken";
-                const stText = document.getElementById(`doseStatusText-${doseId}`);
-                if (stText) {
-                    stText.innerText = "✅ ALINDI";
-                    stText.style.color = "var(--primary)";
+            setInterval(() => {
+                if (!isOnline) {
+                    detectAndConnectBackend();
                 }
-                const title = document.getElementById(`doseTitle-${doseId}`);
-                if (title) {
-                    title.style.textDecoration = "line-through";
-                    title.style.opacity = "0.8";
-                }
-                const btnBox = document.getElementById(`doseBtnBox-${doseId}`);
-                if (btnBox) {
-                    btnBox.innerHTML = `
-                        <button class="btn btn-undo" onclick="undoDose(${doseId}, '${medName}')">
-                            ↩️ Yanlışlıkla Bastım (Geri Al)
-                        </button>
-                    `;
-                }
-            }
-
-            showFastToast(`Şifa olsun! ${medName} alındı olarak kaydedildi.`);
-
-            let doses = getStoredDoses();
-            doses = doses.map(d => {
-                if (d.dose_id === doseId) {
-                    return { ...d, status: "ALINDI", taken_at: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) };
-                }
-                return d;
-            });
-            saveStoredDoses(doses);
-            const total = doses.length;
-            const taken = doses.filter(d => d.status === "ALINDI").length;
-            updateProgress(taken, total);
-
-            if (isOnline) {
-                apiRequest(`/api/doses/${doseId}/take`, "POST").catch(() => {});
-            }
-        }
-
-        // Geri Al İşlemi
-        function undoDose(doseId, medName) {
-            const card = document.getElementById(`doseCard-${doseId}`);
-            if (card) {
-                card.className = "dose-card pending";
-                const stText = document.getElementById(`doseStatusText-${doseId}`);
-                if (stText) {
-                    stText.innerText = "⏳ Bekliyor";
-                    stText.style.color = "#64748b";
-                }
-                const title = document.getElementById(`doseTitle-${doseId}`);
-                if (title) {
-                    title.style.textDecoration = "none";
-                    title.style.opacity = "1";
-                }
-                const btnBox = document.getElementById(`doseBtnBox-${doseId}`);
-                if (btnBox) {
-                    btnBox.innerHTML = `
-                        <button class="btn btn-take" onclick="takeDose(${doseId}, '${medName}')">
-                            İlacımı Aldım ✅
-                        </button>
-                    `;
-                }
-            }
-
-            showFastToast("Doz durumu geri alındı.");
-
-            let doses = getStoredDoses();
-            doses = doses.map(d => {
-                if (d.dose_id === doseId) {
-                    return { ...d, status: "BEKLIYOR", taken_at: null };
-                }
-                return d;
-            });
-            saveStoredDoses(doses);
-            const total = doses.length;
-            const taken = doses.filter(d => d.status === "ALINDI").length;
-            updateProgress(taken, total);
-
-            if (isOnline) {
-                apiRequest(`/api/doses/${doseId}/undo`, "POST").catch(() => {});
-            }
-        }
-
-        // Fotoğraf Yükleme ve Vision
-        async function handlePhotoUpload(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const st = document.getElementById("photoStatus");
-            st.innerText = "🤖 Görsel analiz ediliyor (moondream)... Lütfen bekleyiniz.";
-
-            let visionData = null;
-
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-                const res = await fetch(`${API_BASE}/api/medications/extract-info`, {
-                    method: "POST",
-                    body: formData
-                });
-                if (res.ok) {
-                    visionData = await res.json();
-                }
-            } catch (fetchErr) {}
-
-            if (!visionData && window.Android && window.Android.nativeUpload) {
-                try {
-                    const base64Data = await fileToBase64(file);
-                    const pureBase64 = base64Data.split(",")[1] || base64Data;
-                    const nativeResStr = window.Android.nativeUpload(
-                        `${API_BASE}/api/medications/extract-info`,
-                        pureBase64,
-                        file.name || "med_photo.jpg"
-                    );
-                    const parsed = JSON.parse(nativeResStr);
-                    if (parsed.ok) {
-                        visionData = JSON.parse(parsed.body);
-                    }
-                } catch (nativeErr) {}
-            }
-
-            if (visionData) {
-                if (visionData.name) document.getElementById("medName").value = visionData.name;
-                if (visionData.dosage) document.getElementById("medDosage").value = visionData.dosage;
-                if (visionData.category) document.getElementById("medCategory").value = visionData.category;
-                if (visionData.instructions) document.getElementById("medInstructions").value = visionData.instructions;
-                st.innerText = "🎉 Bilgiler kutudan okundu ve dolduruldu!";
-                showFastToast("İlaç kutusu okundu!");
-            } else {
-                st.innerText = "Fotoğraf okunamadı. İlaç adını elle yazabilirsiniz.";
-            }
-        }
-
-        function fileToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = err => reject(err);
-                reader.readAsDataURL(file);
-            });
-        }
-
-        // İlaç Kaydet
-        function handleSaveMed(e) {
-            e.preventDefault();
-            const name = document.getElementById("medName").value.trim();
-            const dosage = document.getElementById("medDosage").value.trim();
-            const instructions = document.getElementById("medInstructions").value;
-            const times = document.getElementById("medTimes").value.trim() || "09:00";
-            const category = document.getElementById("medCategory").value.trim();
-
-            const payload = {
-                id: Date.now(),
-                name: name,
-                dosage: dosage,
-                instructions: instructions,
-                times: times,
-                category: category,
-                is_active: true
-            };
-
-            const timeList = times.split(",").map(t => t.trim()).filter(Boolean);
-            let currentDoses = getStoredDoses();
-            timeList.forEach((t, idx) => {
-                currentDoses.push({
-                    dose_id: Date.now() + idx,
-                    medication_id: payload.id,
-                    medication_name: name,
-                    dosage: dosage,
-                    instructions: instructions,
-                    scheduled_time: t,
-                    status: "BEKLIYOR",
-                    taken_at: null
-                });
-            });
-            currentDoses.sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
-            saveStoredDoses(currentDoses);
-
-            let allMeds = getStoredAllMeds();
-            allMeds.push(payload);
-            localStorage.setItem("cached_all_meds", JSON.stringify(allMeds));
-
-            document.getElementById("addMedForm").reset();
-            document.getElementById("photoStatus").innerText = "";
-            showFastToast(`✅ ${name} başarıyla eklendi!`);
-            updateQuickChips();
-            switchTab('tab-today', document.querySelector(".nav-item"));
-
-            if (isOnline) {
-                apiRequest("/api/medications", "POST", payload).catch(() => {});
-            }
-        }
-
-        function getStoredAllMeds() {
-            try {
-                const s = localStorage.getItem("cached_all_meds");
-                if (s) return JSON.parse(s);
-            } catch(e) {}
-            return [
-                { id: 1, name: "Paxera", dosage: "20 mg", instructions: "Tok karnına", times: "09:00", category: "Antidepresan" },
-                { id: 2, name: "Parol", dosage: "500 mg", instructions: "Tok karnına", times: "13:00", category: "Ağrı Kesici" },
-                { id: 3, name: "Coraspin", dosage: "100 mg", instructions: "Tok karnına", times: "21:00", category: "Kan Sulandırıcı" }
-            ];
-        }
-
-        // Kayıtlı İlaçları Yükle
-        async function loadAllMeds() {
-            const list = document.getElementById("allMedsList");
-            let meds = getStoredAllMeds();
-
-            if (isOnline) {
-                try {
-                    const res = await apiRequest("/api/medications", "GET");
-                    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
-                        meds = res.data;
-                        localStorage.setItem("cached_all_meds", JSON.stringify(meds));
-                    }
-                } catch(e) {}
-            }
-
-            if (!meds || meds.length === 0) {
-                list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-muted);">Kayıtlı ilaç bulunmuyor.</div>`;
-                return;
-            }
-
-            let html = "";
-            meds.forEach(m => {
-                html += `
-                    <div style="background:white; border:2px solid var(--border-card); border-radius:14px; padding:16px; margin-bottom:12px;" id="medCard-${m.id}">
-                        <div style="font-size:1.3rem; font-weight:800; color:var(--primary);">${m.name} <span style="font-size:1.05rem; color:var(--text-muted);">(${m.dosage || ''})</span></div>
-                        <div style="margin-top:4px; font-size:1rem; color:#334155;"><b>Saatler:</b> ${m.times} | <b>Durum:</b> ${m.instructions}</div>
-                        <button class="btn btn-undo" style="border-color:#fca5a5; color:#b91c1c; margin-top:8px; min-height:38px;" onclick="deleteMed(${m.id}, '${m.name}')">
-                            🗑️ Bu İlacı Sil
-                        </button>
-                    </div>
-                `;
-            });
-            list.innerHTML = html;
-        }
-
-        // İlaç Sil
-        function deleteMed(id, name) {
-            const el = document.getElementById(`medCard-${id}`);
-            if (el) el.remove();
-
-            showFastToast(`${name} silindi.`);
-
-            let meds = getStoredAllMeds().filter(m => m.id !== id);
-            localStorage.setItem("cached_all_meds", JSON.stringify(meds));
-
-            let doses = getStoredDoses().filter(d => d.medication_id !== id);
-            saveStoredDoses(doses);
-
-            updateQuickChips();
-
-            if (isOnline) {
-                apiRequest(`/api/medications/${id}`, "DELETE").catch(() => {});
-            }
-        }
+            }, 8000);
+        };
     </script>
 </body>
 </html>

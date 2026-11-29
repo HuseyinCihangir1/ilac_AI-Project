@@ -74,3 +74,40 @@ class RAGQueryResponse(BaseModel):
     question: str
     answer: str
     sources: List[str] = []
+
+
+# Profile Schemas
+class UserProfileCreate(BaseModel):
+    email: str
+    name: Optional[str] = ""
+
+
+class UserProfileResponse(BaseModel):
+    id: int
+    email: str
+    name: Optional[str] = ""
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# Drug Facts Schemas (3 Pencereli Özellikler)
+class DrugFactsResponse(BaseModel):
+    medication: str
+    benefits: List[str]
+    harms: List[str]
+    deficiency_symptoms: List[str]
+
+
+# Prospectus Summary Schemas
+class ProspectusSummaryRequest(BaseModel):
+    medication_name: str
+
+
+class ProspectusSummaryResponse(BaseModel):
+    medication_name: str
+    summary: str
+    usage_guide: str
+    warnings: str
+

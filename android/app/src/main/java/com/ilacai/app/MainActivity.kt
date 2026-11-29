@@ -84,15 +84,22 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Enable Hardware Acceleration for 0ms ultra-smooth rendering & touch responsiveness
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        )
+
         setContentView(R.layout.activity_main)
 
         createNotificationChannel()
 
         webView = findViewById(R.id.webView)
+        webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         swipeRefresh = findViewById(R.id.swipeRefresh)
 
         // Request camera and notification permissions
-        checkPermissions()
         checkPermissions()
 
         // Setup Modern Back Press Handler
@@ -180,12 +187,12 @@ class MainActivity : AppCompatActivity() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = "İlaçAI Hatırlatıcıları"
-            val descriptionText = "İlaç alma saati alarmları ve kayan bildirimler"
+            val descriptionText = "İlaç alma saati alarmları ve kalıcı kayan bildirimler"
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 200, 500)
+                vibrationPattern = longArrayOf(0, 3000) // 3 saniye yüksek titreşim
                 setShowBadge(true)
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             }
@@ -205,30 +212,33 @@ class MainActivity : AppCompatActivity() {
             val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             vibrator?.let {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    it.vibrate(VibrationEffect.createOneShot(150, VibrationEffect.DEFAULT_AMPLITUDE))
+                    it.vibrate(VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE))
                 } else {
                     @Suppress("DEPRECATION")
-                    it.vibrate(150)
+                    it.vibrate(100)
                 }
             }
         }
 
+        /**
+         * Hatırlatma bildirimi: 3 saniye boyunca yüksek şekilde titrer ve yukarıdan kalıcı bildirim çıkar.
+         */
         @JavascriptInterface
         fun triggerNotification(title: String, message: String) {
             runOnUiThread {
                 try {
-                    // 1. Titreşim (vibrate)
+                    // 1. 3 Saniye Yüksek Titreşim (3000 ms)
                     val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
                     vibrator?.let {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            it.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 250, 500), -1))
+                            it.vibrate(VibrationEffect.createOneShot(3000, 255))
                         } else {
                             @Suppress("DEPRECATION")
-                            it.vibrate(longArrayOf(0, 500, 250, 500), -1)
+                            it.vibrate(3000)
                         }
                     }
 
-                    // 2. Heads-up (yukarıdan kayan) bildirim
+                    // 2. Yukarıdan Kayan Kalıcı (Ongoing) Bildirim
                     val intent = Intent(context, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     }
@@ -247,11 +257,13 @@ class MainActivity : AppCompatActivity() {
                         .setPriority(NotificationCompat.PRIORITY_MAX)
                         .setDefaults(NotificationCompat.DEFAULT_ALL)
                         .setCategory(NotificationCompat.CATEGORY_ALARM)
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .setOngoing(true) // Kalıcı Bildirim
                         .setAutoCancel(true)
                         .setContentIntent(pendingIntent)
 
                     val notificationManager = NotificationManagerCompat.from(context)
-                    val notificationId = (System.currentTimeMillis() % 100000).toInt()
+                    val notificationId = 1001 // Sabit kalıcı bildirim ID'si veya benzersiz ID
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                         notificationManager.notify(notificationId, builder.build())
